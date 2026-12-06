@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Arquivos pessoais, projetos e testes locais do Blender
+*.blend
+*.blend1
+*.blend2
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.mtl
+*.stl
+*.usd
+*.usdc
+*.usda
+
+# Pastas de saída e histórico local
+renders/
+exports/
+io_history.json
+
+# Relatórios internos e rascunhos
+musecontrol-melhorias.md
+musecontrol-testes-*.md
+musecontrol-testes-*.pdf
+Novo(a) Documento de Texto.txt
+*.log
+
+# Ambiente e segredos
+.env
+.env.local
+.DS_Store
+Thumbs.db

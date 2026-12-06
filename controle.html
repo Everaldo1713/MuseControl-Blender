@@ -1,0 +1,4033 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MuseControl v2 - Painel do Blender 5.1.2</title>
+    <style>
+        :root {
+            --bg: #181818;
+            --panel: #232323;
+            --panel-2: #2b2b2b;
+            --border: #3a3a3a;
+            --text: #e6e6e6;
+            --muted: #a0a0a0;
+            --accent: #e87d0d;
+            --accent-hover: #ff9526;
+            --cyan: #4ea8de;
+            --green: #3ddc84;
+            --red: #ff5c5c;
+            --yellow: #ffd166;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Segoe UI", Consolas, sans-serif;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+        header {
+            background: #111;
+            border-bottom: 1px solid var(--border);
+            padding: 10px 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .brand h1 {
+            margin: 0;
+            font-size: 16px;
+            color: #fff;
+            letter-spacing: 0.4px;
+        }
+        .badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .badge.online { background: rgba(61, 220, 132, 0.16); color: var(--green); border: 1px solid rgba(61, 220, 132, 0.4); }
+        .badge.offline { background: rgba(255, 92, 92, 0.14); color: var(--red); border: 1px solid rgba(255, 92, 92, 0.4); }
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        button, a.btn {
+            background: var(--panel-2);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 6px 11px;
+            font-size: 12px;
+            font-family: inherit;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.12s, border-color 0.12s;
+        }
+        button:hover, a.btn:hover { background: #363636; border-color: #555; }
+        button:disabled { opacity: 0.55; cursor: not-allowed; }
+        button.primary {
+            background: var(--accent);
+            color: #111;
+            border-color: var(--accent);
+            font-weight: 700;
+        }
+        button.primary:hover { background: var(--accent-hover); }
+        button.cyan {
+            background: rgba(78, 168, 222, 0.16);
+            color: var(--cyan);
+            border-color: rgba(78, 168, 222, 0.45);
+        }
+        button.cyan:hover { background: rgba(78, 168, 222, 0.28); }
+        button.green {
+            background: rgba(61, 220, 132, 0.16);
+            color: var(--green);
+            border-color: rgba(61, 220, 132, 0.45);
+            font-weight: 600;
+        }
+        button.green:hover { background: rgba(61, 220, 132, 0.28); }
+        button.danger {
+            background: rgba(255, 92, 92, 0.16);
+            color: var(--red);
+            border-color: rgba(255, 92, 92, 0.45);
+        }
+        button.danger:hover { background: rgba(255, 92, 92, 0.28); }
+        button.sm { padding: 3px 8px; font-size: 11px; }
+
+        .state-bar {
+            background: #1c1c1c;
+            border-bottom: 1px solid var(--border);
+            padding: 7px 18px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: center;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .state-bar strong { color: #fff; font-weight: 600; }
+        .saved-info { color: var(--green); font-size: 12px; }
+
+        /* Banners de aviso de erro e confirmação segura */
+        .banner {
+            display: none;
+            margin: 12px 18px 0 18px;
+            padding: 10px 14px;
+            border-radius: 6px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .banner.show { display: flex; }
+        .banner.error {
+            background: rgba(255, 92, 92, 0.14);
+            border: 1px solid rgba(255, 92, 92, 0.55);
+            color: #ffd4d4;
+        }
+        .banner.confirm {
+            background: rgba(255, 209, 102, 0.15);
+            border: 1px solid rgba(255, 209, 102, 0.65);
+            color: #fff3c4;
+        }
+        .banner.save-prompt {
+            background: rgba(78, 168, 222, 0.14);
+            border: 1px solid rgba(78, 168, 222, 0.55);
+            color: #d8f1ff;
+        }
+        .banner-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+        .tabs {
+            background: #151515;
+            border-bottom: 1px solid var(--border);
+            padding: 0 18px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 8px;
+        }
+        .tab-btn {
+            border: none;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+            background: transparent;
+            padding: 10px 14px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .tab-btn.active {
+            color: #fff;
+            border-bottom-color: var(--accent);
+            background: rgba(232, 125, 13, 0.08);
+        }
+
+        main {
+            padding: 14px 18px 24px 18px;
+            max-width: 1360px;
+            margin: 0 auto;
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        .cockpit-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 14px;
+            align-items: start;
+        }
+        @media (max-width: 980px) {
+            .cockpit-grid { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .card h2 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .subhint { font-size: 11px; color: var(--muted); font-weight: normal; }
+
+        .input-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        input[type="text"], input[type="number"], select, textarea {
+            background: #141414;
+            color: #fff;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 6px 9px;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+        }
+        input[type="text"] { flex: 1; min-width: 180px; }
+        textarea { width: 100%; min-height: 95px; resize: vertical; }
+        label.inline-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: var(--muted);
+            cursor: pointer;
+        }
+
+        /* Viewport & Render preview */
+        .preview-frame {
+            background: #101010;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            min-height: 220px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .preview-frame img {
+            max-width: 100%;
+            max-height: 380px;
+            display: block;
+        }
+        .preview-placeholder {
+            color: var(--muted);
+            text-align: center;
+            padding: 24px;
+        }
+        .preview-meta {
+            margin-top: 6px;
+            font-size: 11px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .render-thumb-box {
+            margin-top: 12px;
+            padding: 10px;
+            background: #181818;
+            border: 1px solid #353535;
+            border-radius: 5px;
+        }
+        .render-thumb-box img {
+            max-width: 100%;
+            max-height: 240px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            margin-top: 8px;
+            display: block;
+        }
+
+        /* Lista de objetos */
+        .obj-list {
+            max-height: 310px;
+            overflow: auto;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: #181818;
+        }
+        .obj-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 10px;
+            border-bottom: 1px solid #292929;
+        }
+        .obj-item:last-child { border-bottom: none; }
+        .obj-item:hover { background: #262626; }
+        .obj-item.active {
+            background: rgba(232, 125, 13, 0.16);
+            border-left: 3px solid var(--accent);
+        }
+        .obj-main {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
+            cursor: pointer;
+        }
+        .obj-name {
+            color: #fff;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pill {
+            font-size: 10px;
+            padding: 1px 6px;
+            border-radius: 10px;
+            background: #303030;
+            color: #ccc;
+        }
+        .pill.hidden-pill { background: rgba(255, 92, 92, 0.18); color: var(--red); }
+        .pill.vis-pill { background: rgba(61, 220, 132, 0.15); color: var(--green); }
+        .obj-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+        /* Transformação numérica */
+        .vec-grid {
+            display: grid;
+            grid-template-columns: 95px 1fr 1fr 1fr;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .vec-grid label { color: var(--muted); font-size: 12px; font-weight: 600; }
+        .vec-grid input { width: 100%; }
+        .vec-header { font-size: 11px; color: var(--muted); text-align: center; font-weight: 600; }
+
+        /* Câmera e timeline */
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .cam-btn.active {
+            background: rgba(232, 125, 13, 0.22);
+            border-color: var(--accent);
+            color: #fff;
+            font-weight: 700;
+        }
+        .kf-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            max-height: 115px;
+            overflow: auto;
+            padding: 6px;
+            background: #161616;
+            border: 1px solid #2e2e2e;
+            border-radius: 4px;
+            margin-top: 8px;
+        }
+        .kf-chip {
+            padding: 2px 7px;
+            font-size: 11px;
+            font-family: Consolas, monospace;
+            background: #272727;
+            border: 1px solid #3c3c3c;
+            color: var(--yellow);
+            border-radius: 3px;
+        }
+        .kf-chip.current {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #111;
+            font-weight: 700;
+        }
+        .action-list {
+            max-height: 290px;
+            overflow: auto;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: #181818;
+            margin-bottom: 10px;
+        }
+        .action-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 10px;
+            border-bottom: 1px solid #292929;
+            cursor: pointer;
+        }
+        .action-item:last-child { border-bottom: none; }
+        .action-item:hover { background: #262626; }
+        .action-item.active {
+            background: rgba(61, 220, 132, 0.14);
+            border-left: 3px solid var(--green);
+        }
+
+        /* Menus do Blender (v1 preservado) */
+        .blender-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            background: #141414;
+            padding: 8px 10px;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+            margin-bottom: 12px;
+        }
+        .blender-topbar button.menu-tab {
+            background: transparent;
+            border-color: transparent;
+            font-weight: 600;
+            padding: 5px 12px;
+        }
+        .blender-topbar button.menu-tab:hover { background: #2c2c2c; }
+        .blender-topbar button.menu-tab.active {
+            background: #3a3a3a;
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .topbar-spacer { flex: 1; }
+        .menu-tree {
+            background: #1a1a1a;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 6px;
+        }
+        .menu-sep { height: 1px; background: #323232; margin: 6px 4px; }
+        .menu-label { color: var(--muted); font-size: 11px; padding: 4px 10px; font-style: italic; }
+        .menu-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 4px 6px;
+            border-radius: 4px;
+        }
+        .menu-row:hover { background: #272727; }
+        .menu-row-main { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+        .menu-op-btn {
+            flex: 1;
+            justify-content: space-between;
+            text-align: left;
+            background: transparent;
+            border: 1px solid transparent;
+            padding: 5px 8px;
+        }
+        .menu-op-btn:hover { background: #333; border-color: #4b4b4b; }
+        .op-title { color: #f2f2f2; font-weight: 500; }
+        .op-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--muted);
+            font-family: Consolas, monospace;
+        }
+        .shortcut { background: #2c2c2c; color: #ccc; padding: 1px 5px; border-radius: 3px; font-size: 10px; }
+        .op-id { color: #7db4d8; }
+        details.submenu { margin: 2px 0; border-radius: 4px; }
+        details.submenu > summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #fff;
+            font-weight: 600;
+            background: #212121;
+            border: 1px solid #2e2e2e;
+        }
+        details.submenu > summary:hover { background: #2c2c2c; border-color: #444; }
+        details.submenu > summary::after { content: "▶"; font-size: 10px; color: var(--accent); }
+        details.submenu[open] > summary::after { content: "▼"; }
+        .submenu-body {
+            margin-left: 18px;
+            padding-left: 10px;
+            border-left: 2px solid #353535;
+            margin-top: 4px;
+            margin-bottom: 6px;
+        }
+        .menu-search-results {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+            max-height: 150px;
+            overflow: auto;
+        }
+
+        /* Tabelas DIR e Histórico IO */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+        }
+        .data-table th, .data-table td {
+            text-align: left;
+            padding: 6px 8px;
+            border-bottom: 1px solid #2d2d2d;
+            vertical-align: middle;
+        }
+        .data-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+        .data-table tr:hover td { background: #272727; }
+        .dir-link { color: var(--cyan); text-decoration: none; font-weight: 600; cursor: pointer; }
+        .dir-link.folder { color: var(--yellow); }
+        .dir-link.blend { color: var(--accent-hover); }
+        .dir-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+
+        /* Console legível (Item 8) */
+        .console-wrap {
+            background: #101010;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 6px;
+        }
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .console-title { font-size: 12px; font-weight: 700; color: #fff; }
+        .simple-log {
+            background: #171717;
+            border: 1px solid #2c2c2c;
+            border-radius: 4px;
+            padding: 8px 10px;
+            max-height: 180px;
+            overflow: auto;
+            font-size: 12px;
+        }
+        .simple-log-line {
+            padding: 3px 0;
+            border-bottom: 1px dashed #252525;
+            color: #e6f4ea;
+        }
+        .simple-log-line.err { color: #ffb4b4; }
+        .simple-log-line:last-child { border-bottom: none; }
+        .simple-log-time { color: var(--muted); font-family: Consolas, monospace; margin-right: 6px; }
+
+        details.raw-json-box {
+            margin-top: 8px;
+            background: #151515;
+            border: 1px solid #2b2b2b;
+            border-radius: 4px;
+            padding: 6px 10px;
+        }
+        details.raw-json-box summary {
+            cursor: pointer;
+            color: var(--cyan);
+            font-size: 12px;
+            font-weight: 600;
+        }
+        #raw-json {
+            margin: 8px 0 0 0;
+            max-height: 260px;
+            overflow: auto;
+            color: #cbd5e1;
+            font-family: Consolas, monospace;
+            font-size: 11px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 8px;
+        }
+        .tool-card {
+            background: #1a1a1a;
+            border: 1px solid #323232;
+            border-radius: 5px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .tool-card:hover { border-color: var(--accent); }
+        .tool-card strong { color: #fff; font-size: 13px; }
+        .tool-card .tool-desc { font-size: 11px; color: var(--muted); }
+        body.simple-mode .muse-only { display: none !important; }
+        .nla-queue-item {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            border-bottom: 1px solid #2b2b2b;
+            background: #1b1b1b;
+        }
+        .nla-queue-item:last-child { border-bottom: none; }
+        .nla-mini-inputs {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            font-size: 11px;
+            color: var(--muted);
+        }
+        .nla-mini-inputs input { width: 58px; padding: 3px 5px; font-size: 11px; }
+        .nla-bar-wrap {
+            background: #141414;
+            border: 1px solid #2e2e2e;
+            border-radius: 5px;
+            padding: 8px;
+            max-height: 290px;
+            overflow: auto;
+        }
+        .nla-track-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .nla-track-row:last-child { margin-bottom: 0; }
+        .nla-track-lane {
+            flex: 1;
+            position: relative;
+            height: 28px;
+            background: #1f1f1f;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .nla-strip-bar {
+            position: absolute;
+            top: 2px;
+            bottom: 2px;
+            background: linear-gradient(90deg, rgba(232,125,13,0.85), rgba(78,168,222,0.85));
+            color: #111;
+            font-weight: 700;
+            font-size: 11px;
+            padding: 0 7px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.25);
+        }
+        .nla-strip-bar:hover { filter: brightness(1.15); }
+        .color-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.4);
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .pbr-grid {
+            display: grid;
+            grid-template-columns: 130px 1fr 70px;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .pbr-grid label { color: var(--muted); font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <h1>MuseControl v8 // Blender 5.1.2</h1>
+        <span id="conn-badge" class="badge offline">● Verificando...</span>
+    </div>
+    <div class="header-actions">
+        <button id="btn-launch-blender" class="primary" onclick="abrirBlender()">🚀 Abrir Blender 5.1.2 (Conectado)</button>
+        <button onclick="focarBlender()">🪟 Focar Blender</button>
+        <button class="green" onclick="salvarProjetoRapido()">💾 Salvar Projeto</button>
+        <button onclick="desfazer()">↩️ Desfazer</button>
+        <button onclick="refazer()">↪️ Refazer</button>
+        <button class="cyan" onclick="resumirOQueFiz()">📝 O que eu fiz agora?</button>
+        <button id="btn-ui-mode" onclick="alternarModoUI()">👤 Modo: Muse</button>
+        <button onclick="atualizarTudo()">🔄 Atualizar</button>
+    </div>
+</header>
+
+<div class="state-bar" id="state-bar">
+    <span>Arquivo: <strong id="st-file">-</strong></span>
+    <span id="st-saved-at" class="saved-info"></span>
+    <span>Cena: <strong id="st-scene">-</strong></span>
+    <span>Câmera: <strong id="st-cam">-</strong></span>
+    <span>Objetos: <strong id="st-objs">-</strong></span>
+    <span>Selecionado: <strong id="st-active">-</strong></span>
+    <span>Animação: <strong id="st-action">-</strong></span>
+    <span>Frame: <strong id="st-frame">-</strong></span>
+    <span>Engine: <strong id="st-engine">-</strong></span>
+</div>
+
+<!-- Banner de erro claro em português (Item 9) -->
+<div id="error-banner" class="banner error" role="alert">
+    <div><strong>⚠️ Aviso:</strong> <span id="error-banner-text"></span></div>
+    <button class="sm" onclick="esconderErro()">Fechar</button>
+</div>
+
+<!-- Banner de confirmação explícita para segurança (Item 6) -->
+<div id="confirm-banner" class="banner confirm" role="dialog" aria-label="Confirmação de segurança">
+    <div><strong>🛡️ Confirmação obrigatória:</strong> <span id="confirm-banner-text"></span></div>
+    <div class="banner-actions">
+        <button id="btn-confirm-yes" class="danger">✅ Sim, confirmar</button>
+        <button onclick="cancelarConfirmacao()">❌ Cancelar</button>
+    </div>
+</div>
+
+<!-- Banner rápido de "Salvar Como" quando o arquivo ainda não tem caminho -->
+<div id="save-as-banner" class="banner save-prompt">
+    <div style="flex:1; min-width: 240px;">
+        <strong>💾 Projeto novo ainda sem arquivo:</strong> informe onde salvar o <code>.blend</code>:
+    </div>
+    <div class="banner-actions" style="flex: 2;">
+        <input type="text" id="save-as-path-input" value="D:\MuseControl\meu_projeto.blend" style="min-width: 260px;">
+        <button class="green" onclick="confirmarSalvarComo()">Salvar neste caminho</button>
+        <button onclick="document.getElementById('save-as-banner').classList.remove('show')">Cancelar</button>
+    </div>
+</div>
+
+<nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="tab-cena" onclick="trocarAba('tab-cena', this)">🎬 Cena &amp; Viewport</button>
+    <button class="tab-btn" data-tab="tab-nla" onclick="trocarAba('tab-nla', this)">🎞️ Sequência NLA</button>
+    <button class="tab-btn" data-tab="tab-rig" onclick="trocarAba('tab-rig', this)">🦴 Rig &amp; Bones</button>
+    <button class="tab-btn" data-tab="tab-mat" onclick="trocarAba('tab-mat', this)">🎨 Material &amp; Textura</button>
+    <button class="tab-btn" data-tab="tab-catalog" onclick="trocarAba('tab-catalog', this)">⚡ Catálogo Universal</button>
+    <button class="tab-btn" data-tab="tab-tools" onclick="trocarAba('tab-tools', this)">🧭 Funções PT-BR &amp; Receitas</button>
+    <button class="tab-btn" data-tab="tab-io" onclick="trocarAba('tab-io', this)">📦 Importar &amp; Exportar</button>
+    <button class="tab-btn muse-only" data-tab="tab-menus" onclick="trocarAba('tab-menus', this)">📋 Menus do Blender</button>
+    <button class="tab-btn" data-tab="tab-dir" onclick="trocarAba('tab-dir', this)">📁 DIR (Pastas)</button>
+    <button class="tab-btn muse-only" data-tab="tab-cli" onclick="trocarAba('tab-cli', this)">⚡ Headless (-b) &amp; Python</button>
+</nav>
+
+<main>
+    <!-- ======================== ABA 1: CENA & VIEWPORT (Itens 1 a 6) ======================== -->
+    <section id="tab-cena" class="tab-panel active">
+        <div class="cockpit-grid">
+            <!-- COLUNA ESQUERDA: VIEWPORT + RENDER + CÂMERA/TIMELINE -->
+            <div>
+                <div class="card">
+                    <h2>
+                        <span>📷 1. Ver a Cena (Viewport) &amp; Render</span>
+                        <label class="inline-check">
+                            <input type="checkbox" id="chk-auto-snap" checked>
+                            Atualizar foto após cada mudança
+                        </label>
+                    </h2>
+
+                    <div class="input-row">
+                        <button class="primary" onclick="capturarViewport(false)">📷 Foto da Viewport</button>
+                        <button class="cyan" onclick="capturarViewport(true)">🎥 Foto da Câmera</button>
+                        <select id="live-render-pct" title="Tamanho do render">
+                            <option value="50">Render 50% (Rápido)</option>
+                            <option value="25">Render 25% (Miniatura)</option>
+                            <option value="100">Render 100% (Completo)</option>
+                        </select>
+                        <button class="green" id="btn-live-render" onclick="renderizarLive()">🖼️ Renderizar com Miniatura</button>
+                    </div>
+
+                    <div class="preview-frame" id="viewport-frame">
+                        <div class="preview-placeholder">
+                            Clique em <strong>"📷 Foto da Viewport"</strong> para ver a cena atual do Blender aqui.
+                        </div>
+                    </div>
+                    <div class="preview-meta">
+                        <span id="viewport-meta">Aguardando primeira captura...</span>
+                        <span id="viewport-path"></span>
+                    </div>
+
+                    <div id="live-render-box" class="render-thumb-box" style="display:none;">
+                        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                            <strong style="color:var(--green);">🖼️ Último Render</strong>
+                            <span id="live-render-meta" class="subhint"></span>
+                        </div>
+                        <div id="live-render-file" style="font-size:11px; color:var(--cyan); margin-top:4px; word-break:break-all;"></div>
+                        <img id="live-render-img" alt="Miniatura do Render">
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>
+                        <span>🎥 4. Câmera &amp; Frame da Animação</span>
+                        <span id="timeline-status" class="subhint">Frame 1</span>
+                    </h2>
+
+                    <div style="margin-bottom: 6px; color: var(--muted); font-size: 12px;">Câmeras na cena (1 clique para ativar):</div>
+                    <div id="camera-list" class="chip-row">
+                        <span class="subhint">(Conecte o Blender para listar câmeras)</span>
+                    </div>
+                    <div class="input-row">
+                        <button class="cyan" onclick="cameraOlharSelecionado()">🎯 Câmera olhar para o objeto selecionado</button>
+                    </div>
+
+                    <div style="margin: 10px 0 6px 0; color: var(--muted); font-size: 12px;">Timeline da animação:</div>
+                    <div class="chip-row">
+                        <button class="sm" onclick="irParaFrame(1)">Frame 1</button>
+                        <button class="sm" onclick="irParaFrame(30)">Frame 30</button>
+                        <button class="sm" onclick="irParaFrame(60)">Frame 60</button>
+                        <button class="sm" onclick="irParaFrame(120)">Frame 120</button>
+                        <button class="sm" onclick="passoFrame(-10)">-10</button>
+                        <button class="sm" onclick="passoFrame(-1)">-1</button>
+                        <button class="sm" onclick="passoFrame(1)">+1</button>
+                        <button class="sm" onclick="passoFrame(10)">+10</button>
+                    </div>
+                    <div class="input-row">
+                        <label style="color:var(--muted);">Frame:</label>
+                        <input type="number" id="frame-input" value="1" style="width:75px;" onkeydown="if(event.key==='Enter') irParaFrame(this.value)">
+                        <button onclick="irParaFrame(document.getElementById('frame-input').value)">Ir</button>
+                        <button class="green" id="btn-play" onclick="controlarAnimacao('play')">▶ Play</button>
+                        <button class="danger" id="btn-pause" onclick="controlarAnimacao('pause')">⏸ Pause</button>
+                    </div>
+                    <div class="input-row" style="margin-bottom:0; padding-top:6px; border-top:1px solid #2e2e2e;">
+                        <label style="color:var(--muted);">Faixa:</label>
+                        <input type="number" id="range-start-input" value="1" style="width:68px;" title="Frame inicial">
+                        <span style="color:var(--muted);">até</span>
+                        <input type="number" id="range-end-input" value="250" style="width:74px;" title="Frame final">
+                        <button class="sm" onclick="aplicarFaixaTimeline()">Aplicar Faixa</button>
+                        <button class="sm cyan" onclick="restaurarFaixaPadrao()">🔄 Restaurar 1..250</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>
+                        <span>🔑 5. Keyframes</span>
+                        <span id="kf-summary-label" class="subhint">0 keyframes</span>
+                    </h2>
+                    <div class="chip-row">
+                        <button class="primary" onclick="gravarKeyframe('LOCROTSCALE')">🔑 Gravar Pos + Rot + Esc</button>
+                        <button class="sm" onclick="gravarKeyframe('LOCATION')">📍 Posição</button>
+                        <button class="sm" onclick="gravarKeyframe('ROTATION')">🔄 Rotação</button>
+                        <button class="sm" onclick="gravarKeyframe('SCALE')">📏 Escala</button>
+                        <button class="sm cyan" onclick="gravarKeyframe('POSE')" title="Grava os ossos da Armação (Armature)">🦴 Pose (Ossos)</button>
+                    </div>
+                    <div class="chip-row" style="margin-bottom:4px;">
+                        <button class="sm" onclick="pularKeyframe('prev')">⏮ Keyframe Anterior</button>
+                        <button class="sm" onclick="pularKeyframe('next')">⏭ Próximo Keyframe</button>
+                        <button class="sm danger" onclick="pedirApagarKeyframe()">🗑️ Apagar Keyframe deste Frame</button>
+                    </div>
+                    <div style="font-size:11px; color:var(--muted);">Clique num keyframe para pular direto para o frame:</div>
+                    <div id="kf-chips" class="kf-chips">
+                        <span class="subhint">Nenhum keyframe na animação ativa.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLUNA DIREITA: LISTA DE OBJETOS + POSIÇÃO/ROTAÇÃO/ESCALA -->
+            <div>
+                <div class="card">
+                    <h2>
+                        <span>🧊 2. Lista de Objetos da Cena</span>
+                        <span id="obj-count-label" class="subhint">0 objetos</span>
+                    </h2>
+                    <div class="input-row">
+                        <input type="text" id="obj-filter" placeholder="Filtrar por nome ou tipo (ex: Malha, Câmera, Luz, Sapo)..." oninput="renderizarListaObjetos()">
+                        <button class="sm" onclick="atualizarStatus()">🔄 Recarregar</button>
+                    </div>
+                    <div id="obj-list" class="obj-list">
+                        <div class="preview-placeholder">Conecte o Blender para ver os objetos da cena.</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>
+                        <span>📐 3. Posição, Rotação e Escala</span>
+                        <span id="tf-selected-name" class="subhint">Nenhum objeto selecionado</span>
+                    </h2>
+
+                    <div class="vec-grid">
+                        <span></span>
+                        <span class="vec-header">X</span>
+                        <span class="vec-header">Y</span>
+                        <span class="vec-header">Z</span>
+
+                        <label>Posição (m)</label>
+                        <input type="number" step="0.1" id="tf-loc-x" value="0">
+                        <input type="number" step="0.1" id="tf-loc-y" value="0">
+                        <input type="number" step="0.1" id="tf-loc-z" value="0">
+
+                        <label>Rotação (°)</label>
+                        <input type="number" step="5" id="tf-rot-x" value="0">
+                        <input type="number" step="5" id="tf-rot-y" value="0">
+                        <input type="number" step="5" id="tf-rot-z" value="0">
+
+                        <label>Escala</label>
+                        <input type="number" step="0.1" id="tf-scl-x" value="1">
+                        <input type="number" step="0.1" id="tf-scl-y" value="1">
+                        <input type="number" step="0.1" id="tf-scl-z" value="1">
+                    </div>
+
+                    <div class="input-row" style="margin-bottom:0;">
+                        <button class="primary" onclick="aplicarTransformacao()">✅ Aplicar Números</button>
+                        <button class="cyan" onclick="voltarParaOrigem()">🎯 Voltar para Origem (0, 0, 0)</button>
+                        <button class="sm" onclick="resetarRotacao()">↻ Zerar Rotação</button>
+                        <button class="sm" onclick="resetarEscala()">⬜ Escala (1,1,1)</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>
+                        <span>🎭 6. Seletor de Animações (Actions)</span>
+                        <span id="action-count-label" class="subhint">0 animações</span>
+                    </h2>
+                    <div class="input-row" style="margin-bottom: 6px;">
+                        <span style="font-size:12px; color:var(--muted);">Alvo: <strong id="anim-target-label" style="color:#fff;">-</strong></span>
+                        <span style="flex:1;"></span>
+                        <label class="inline-check">
+                            <input type="checkbox" id="chk-fit-timeline" checked>
+                            Ajustar timeline ao trocar
+                        </label>
+                    </div>
+                    <div class="input-row">
+                        <input type="text" id="action-filter" placeholder="Buscar animação (ex: idle, jump, walk, ataque)..." oninput="renderizarListaAnimacoes()">
+                        <button class="sm" onclick="desvincularAnimacao()" title="Desvincula sem apagar a animação">Desvincular</button>
+                        <button class="sm danger" onclick="pedirLimparOrfas()" title="Remove todas as animações que não estão em uso (pede confirmação)">🧹 Limpar Órfãs</button>
+                    </div>
+                    <div id="action-list" class="action-list">
+                        <div class="preview-placeholder">Conecte o Blender para listar todas as animações do projeto.</div>
+                    </div>
+                    <div class="input-row" style="margin-bottom:0;">
+                        <input type="text" id="new-action-name" placeholder="Nome de nova animação (ex: Sapo_Pulo_02)" onkeydown="if(event.key==='Enter') criarNovaAnimacao()">
+                        <button class="cyan" onclick="criarNovaAnimacao()">➕ Nova Animação</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================== ABA: SEQUÊNCIA DE ANIMAÇÕES NLA (v5) ======================== -->
+    <section id="tab-nla" class="tab-panel">
+        <div class="cockpit-grid">
+            <!-- COLUNA ESQUERDA: MONTAR FILA & APLICAR -->
+            <div>
+                <div class="card">
+                    <h2>
+                        <span>➕ 1. Montar Sequência de Animações (NLA)</span>
+                        <span id="nla-target-badge" class="subhint">Alvo: -</span>
+                    </h2>
+
+                    <div class="input-row">
+                        <label style="color:var(--muted);">Alvo:</label>
+                        <select id="nla-target-select" style="min-width:190px;">
+                            <option value="">Automático (Armature / Selecionado)</option>
+                        </select>
+                        <label style="color:var(--muted);">Frame inicial:</label>
+                        <input type="number" id="nla-start-frame" value="1" style="width:72px;">
+                    </div>
+
+                    <div class="input-row">
+                        <input type="text" id="nla-action-filter" placeholder="Filtrar animações (ex: ginga, martelo, dancing)..." oninput="preencherSelectNLA()">
+                    </div>
+
+                    <div class="input-row">
+                        <select id="nla-action-select" style="flex:1; min-width:210px;">
+                            <option value="">(Conecte o Blender para listar animações)</option>
+                        </select>
+                    </div>
+
+                    <div class="input-row">
+                        <label style="color:var(--muted);">Repetições:</label>
+                        <input type="number" id="nla-add-repeat" value="1" min="0.25" step="0.5" style="width:65px;">
+                        <label style="color:var(--muted);">Velocidade:</label>
+                        <input type="number" id="nla-add-speed" value="1" min="0.2" max="5" step="0.1" style="width:65px;">
+                        <label style="color:var(--muted);">Transição (frames):</label>
+                        <input type="number" id="nla-add-blend" value="8" min="0" max="60" step="1" style="width:65px;">
+                        <button class="primary" onclick="adicionarFilaNLA()">➕ Adicionar à Fila</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>
+                        <span>📋 2. Fila da Sequência (<span id="nla-queue-count">0</span> animações)</span>
+                        <div class="obj-actions">
+                            <button class="sm cyan" onclick="carregarFilaDoBlenderNLA()" title="Carrega na fila as faixas NLA já existentes no Blender">📥 Ler NLA Atual</button>
+                            <button class="sm" onclick="pedirLimparFilaLocalNLA()">Limpar Fila</button>
+                        </div>
+                    </h2>
+
+                    <div id="nla-queue-list" class="action-list" style="max-height:260px;">
+                        <div class="preview-placeholder">
+                            Adicione 2 ou mais animações acima (ou clique em <strong>+NLA</strong> na aba Cena) para encadear com transição suave.
+                        </div>
+                    </div>
+
+                    <div class="input-row" style="margin-bottom:0;">
+                        <label class="inline-check">
+                            <input type="checkbox" id="nla-fit-timeline" checked>
+                            Ajustar timeline e ir ao início
+                        </label>
+                        <span style="flex:1;"></span>
+                        <button class="primary" onclick="aplicarSequenciaNLA()">🎬 Aplicar Sequência NLA no Blender</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLUNA DIREITA: TIMELINE NLA ATIVA NO BLENDER + CONTROLES -->
+            <div>
+                <div class="card">
+                    <h2>
+                        <span>🎞️ 3. Timeline NLA Ativa no Blender</span>
+                        <span id="nla-active-summary" class="subhint">0 faixas</span>
+                    </h2>
+
+                    <div class="chip-row">
+                        <button class="green" onclick="controlarAnimacao('play')">▶ Play Sequência</button>
+                        <button class="danger" onclick="controlarAnimacao('pause')">⏸ Pause</button>
+                        <button class="cyan" onclick="trocarAba('tab-cena', document.querySelector('[data-tab=tab-cena]')); capturarViewport(false)">📷 Ver na Cena</button>
+                        <button class="sm" id="btn-nla-toggle" onclick="alternarUsoNLA()">⚡ NLA: -</button>
+                        <button class="sm danger" onclick="pedirLimparNLA()">🗑️ Limpar NLA do Objeto</button>
+                    </div>
+
+                    <div id="nla-timeline-view" class="nla-bar-wrap">
+                        <div class="preview-placeholder">Nenhuma sequência NLA aplicada ainda neste objeto.</div>
+                    </div>
+
+                    <div style="margin-top:10px; font-size:11px; color:var(--muted);">
+                        💡 Dica: clique em qualquer barra acima para pular direto para o início ou meio daquela animação e conferir a transição suave (<em>blend</em>) na viewport!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================== ABA: RIG & BONES (v6) ======================== -->
+    <section id="tab-rig" class="tab-panel">
+        <div class="card">
+            <h2>
+                <span>🦴 Controle de Armação (Rig &amp; Bones)</span>
+                <span id="rig-status-label" class="subhint">Nenhuma Armação detectada</span>
+            </h2>
+            <div class="chip-row" style="margin-bottom:0;">
+                <button class="primary" onclick="mudarModoRig('POSE')">🦴 Entrar em Modo Pose</button>
+                <button onclick="mudarModoRig('OBJECT')">📦 Voltar p/ Modo Objeto</button>
+                <button class="cyan" id="btn-rig-xray" onclick="alternarRaioXRig()">👁️ Ossos na Frente (Raio-X): -</button>
+                <button id="btn-rig-rest" onclick="alternarPoseRestRig()">🧍 Posição: POSE</button>
+                <button class="danger" onclick="pedirResetPoseCompleta()">🔄 Zerar Pose Completa</button>
+            </div>
+        </div>
+
+        <div class="cockpit-grid">
+            <!-- COLUNA ESQUERDA: LISTA DE OSSOS -->
+            <div class="card">
+                <h2>
+                    <span>📋 Ossos da Armação</span>
+                    <span id="rig-bone-count" class="subhint">0 ossos</span>
+                </h2>
+                <div class="input-row">
+                    <input type="text" id="rig-bone-filter" placeholder="Buscar osso (ex: head, spine, arm, hand, leg)..." oninput="renderizarListaOssos()">
+                </div>
+                <div class="chip-row" id="rig-cat-filters">
+                    <button class="sm primary" data-cat="ALL" onclick="filtrarCatOsso('ALL', this)">Todos</button>
+                    <button class="sm" data-cat="Cabeça" onclick="filtrarCatOsso('Cabeça', this)">Cabeça</button>
+                    <button class="sm" data-cat="Tronco" onclick="filtrarCatOsso('Tronco', this)">Tronco</button>
+                    <button class="sm" data-cat="Braço Esq" onclick="filtrarCatOsso('Braço Esq', this)">Braço Esq</button>
+                    <button class="sm" data-cat="Braço Dir" onclick="filtrarCatOsso('Braço Dir', this)">Braço Dir</button>
+                    <button class="sm" data-cat="Mãos" onclick="filtrarCatOsso('Mãos', this)">Mãos</button>
+                    <button class="sm" data-cat="Perna Esq" onclick="filtrarCatOsso('Perna Esq', this)">Perna Esq</button>
+                    <button class="sm" data-cat="Perna Dir" onclick="filtrarCatOsso('Perna Dir', this)">Perna Dir</button>
+                </div>
+                <div id="rig-bone-list" class="obj-list" style="max-height:360px;">
+                    <div class="preview-placeholder">Importe um personagem com Armação (ex: sapo ou robô) para ver os ossos aqui.</div>
+                </div>
+            </div>
+
+            <!-- COLUNA DIREITA: POSAR OSSO SELECIONADO -->
+            <div class="card">
+                <h2>
+                    <span>🎯 Posar Osso Selecionado</span>
+                    <span id="rig-active-bone-label" class="subhint">Nenhum osso selecionado</span>
+                </h2>
+
+                <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Giros rápidos (1 clique já aplica e atualiza a foto):</div>
+                <div class="chip-row">
+                    <span class="pill">Eixo X</span>
+                    <button class="sm" onclick="girarOssoDelta(-30,0,0)">-30°</button>
+                    <button class="sm" onclick="girarOssoDelta(-15,0,0)">-15°</button>
+                    <button class="sm" onclick="girarOssoDelta(15,0,0)">+15°</button>
+                    <button class="sm" onclick="girarOssoDelta(30,0,0)">+30°</button>
+                </div>
+                <div class="chip-row">
+                    <span class="pill">Eixo Y</span>
+                    <button class="sm" onclick="girarOssoDelta(0,-30,0)">-30°</button>
+                    <button class="sm" onclick="girarOssoDelta(0,-15,0)">-15°</button>
+                    <button class="sm" onclick="girarOssoDelta(0,15,0)">+15°</button>
+                    <button class="sm" onclick="girarOssoDelta(0,30,0)">+30°</button>
+                </div>
+                <div class="chip-row">
+                    <span class="pill">Eixo Z</span>
+                    <button class="sm" onclick="girarOssoDelta(0,0,-30)">-30°</button>
+                    <button class="sm" onclick="girarOssoDelta(0,0,-15)">-15°</button>
+                    <button class="sm" onclick="girarOssoDelta(0,0,15)">+15°</button>
+                    <button class="sm" onclick="girarOssoDelta(0,0,30)">+30°</button>
+                </div>
+
+                <div class="vec-grid" style="margin-top:10px;">
+                    <span></span>
+                    <span class="vec-header">X</span>
+                    <span class="vec-header">Y</span>
+                    <span class="vec-header">Z</span>
+
+                    <label>Rotação (°)</label>
+                    <input type="number" step="5" id="bone-rot-x" value="">
+                    <input type="number" step="5" id="bone-rot-y" value="">
+                    <input type="number" step="5" id="bone-rot-z" value="">
+
+                    <label>Posição (m)</label>
+                    <input type="number" step="0.05" id="bone-loc-x" value="">
+                    <input type="number" step="0.05" id="bone-loc-y" value="">
+                    <input type="number" step="0.05" id="bone-loc-z" value="">
+
+                    <label>Escala</label>
+                    <input type="number" step="0.1" id="bone-scl-x" value="">
+                    <input type="number" step="0.1" id="bone-scl-y" value="">
+                    <input type="number" step="0.1" id="bone-scl-z" value="">
+                </div>
+
+                <div class="input-row">
+                    <button class="primary" onclick="aplicarTransformOsso()">✅ Aplicar no Osso</button>
+                    <button class="cyan" onclick="resetarOssoAtual()">🎯 Resetar Este Osso</button>
+                </div>
+
+                <div class="input-row" style="margin-bottom:0; padding-top:8px; border-top:1px solid #303030;">
+                    <button class="green" onclick="gravarKeyframeOsso('bone')">🔑 Gravar Keyframe deste Osso</button>
+                    <button class="sm cyan" onclick="gravarKeyframeOsso('all')">🔑 Gravar Pose Completa</button>
+                    <button class="sm" onclick="trocarAba('tab-cena', document.querySelector('[data-tab=tab-cena]')); capturarViewport(false)">📷 Ver na Cena</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================== ABA: MATERIAL & TEXTURA AVANÇADO (v7) ======================== -->
+    <section id="tab-mat" class="tab-panel">
+        <div class="card">
+            <h2>
+                <span>👁️ Modo de Visão da Viewport (para enxergar cores e texturas na foto)</span>
+                <span id="mat-target-label" class="subhint">Objeto: -</span>
+            </h2>
+            <div class="chip-row" style="margin-bottom:0;" id="mat-shading-bar">
+                <button class="sm" data-sh="SOLID" onclick="mudarShadingViewport('SOLID')">🧱 Sólido</button>
+                <button class="sm cyan" data-sh="MATERIAL" onclick="mudarShadingViewport('MATERIAL')">🎨 Material Preview (Texturas)</button>
+                <button class="sm" data-sh="RENDERED" onclick="mudarShadingViewport('RENDERED')">✨ Renderizado</button>
+                <button class="sm" data-sh="WIREFRAME" onclick="mudarShadingViewport('WIREFRAME')">🕸️ Aramado</button>
+                <span style="flex:1;"></span>
+                <button class="sm primary" onclick="trocarAba('tab-cena', document.querySelector('[data-tab=tab-cena]')); capturarViewport(false)">📷 Ver na Cena</button>
+            </div>
+        </div>
+
+        <div class="cockpit-grid">
+            <!-- COLUNA ESQUERDA: PRESETS + EDITOR PBR + TEXTURAS -->
+            <div>
+                <div class="card">
+                    <h2><span>✨ 1. Presets PBR Prontos (1 clique no objeto selecionado)</span></h2>
+                    <div class="chip-row" style="margin-bottom:0;">
+                        <button class="sm" onclick="aplicarPresetMaterial('ouro')">🥇 Ouro</button>
+                        <button class="sm" onclick="aplicarPresetMaterial('prata')">🪞 Cromo / Metal</button>
+                        <button class="sm" onclick="aplicarPresetMaterial('vidro')">🪟 Vidro</button>
+                        <button class="sm" onclick="aplicarPresetMaterial('plastico')">🔴 Plástico</button>
+                        <button class="sm" onclick="aplicarPresetMaterial('borracha')">⚫ Borracha</button>
+                        <button class="sm" onclick="aplicarPresetMaterial('ceramica')">⚪ Cerâmica</button>
+                        <button class="sm" onclick="aplicarPresetMaterial('madeira')">🪵 Madeira</button>
+                        <button class="sm" onclick="aplicarPresetMaterial('neon_verde')">💚 Neon Verde</button>
+                        <button class="sm" onclick="aplicarPresetMaterial('neon_azul')">💙 Neon Azul</button>
+                        <button class="sm" onclick="aplicarPresetMaterial('neon_laranja')">🧡 Neon Laranja</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>
+                        <span>🎛️ 2. Editor PBR Completo</span>
+                        <span id="mat-active-name" class="subhint">Nenhum material ativo</span>
+                    </h2>
+
+                    <div class="pbr-grid">
+                        <label>Cor Base</label>
+                        <input type="color" id="pbr-base-color" value="#cccccc" style="height:28px; width:100%; padding:2px; background:#141414; border:1px solid var(--border);">
+                        <input type="text" id="pbr-base-hex" value="#cccccc" style="min-width:0;" onchange="document.getElementById('pbr-base-color').value=this.value">
+
+                        <label>Metálico (0–1)</label>
+                        <input type="range" id="pbr-metallic-rng" min="0" max="1" step="0.05" value="0" oninput="document.getElementById('pbr-metallic').value=this.value">
+                        <input type="number" id="pbr-metallic" min="0" max="1" step="0.05" value="0" oninput="document.getElementById('pbr-metallic-rng').value=this.value">
+
+                        <label>Rugosidade (0–1)</label>
+                        <input type="range" id="pbr-roughness-rng" min="0" max="1" step="0.05" value="0.5" oninput="document.getElementById('pbr-roughness').value=this.value">
+                        <input type="number" id="pbr-roughness" min="0" max="1" step="0.05" value="0.5" oninput="document.getElementById('pbr-roughness-rng').value=this.value">
+
+                        <label>Vidro / Transmissão</label>
+                        <input type="range" id="pbr-trans-rng" min="0" max="1" step="0.05" value="0" oninput="document.getElementById('pbr-trans').value=this.value">
+                        <input type="number" id="pbr-trans" min="0" max="1" step="0.05" value="0" oninput="document.getElementById('pbr-trans-rng').value=this.value">
+
+                        <label>Verniz / Coat (0–1)</label>
+                        <input type="range" id="pbr-coat-rng" min="0" max="1" step="0.05" value="0" oninput="document.getElementById('pbr-coat').value=this.value">
+                        <input type="number" id="pbr-coat" min="0" max="1" step="0.05" value="0" oninput="document.getElementById('pbr-coat-rng').value=this.value">
+
+                        <label>Opacidade (Alpha)</label>
+                        <input type="range" id="pbr-alpha-rng" min="0" max="1" step="0.05" value="1" oninput="document.getElementById('pbr-alpha').value=this.value">
+                        <input type="number" id="pbr-alpha" min="0" max="1" step="0.05" value="1" oninput="document.getElementById('pbr-alpha-rng').value=this.value">
+
+                        <label>Cor da Emissão</label>
+                        <input type="color" id="pbr-em-color" value="#000000" style="height:28px; width:100%; padding:2px; background:#141414; border:1px solid var(--border);">
+                        <input type="text" id="pbr-em-hex" value="#000000" style="min-width:0;" onchange="document.getElementById('pbr-em-color').value=this.value" title="Cor hex da emissão (ex: #0088ff)">
+
+                        <label>Força do Brilho</label>
+                        <input type="range" id="pbr-em-strength-rng" min="0" max="20" step="0.5" value="0" oninput="document.getElementById('pbr-em-strength').value=this.value">
+                        <input type="number" id="pbr-em-strength" min="0" max="50" step="0.5" value="0" oninput="document.getElementById('pbr-em-strength-rng').value=Math.min(20,this.value)" title="Força da emissão (0 = desligado)">
+                    </div>
+
+                    <div class="input-row" style="margin-bottom:0;">
+                        <button class="primary" onclick="aplicarMaterialPBR()">✅ Aplicar Material PBR</button>
+                        <label class="inline-check">
+                            <input type="checkbox" id="chk-mat-autopreview" checked>
+                            Ativar Material Preview automaticamente
+                        </label>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><span>🖼️ 3. Texturas de Imagem (.png, .jpg, .webp)</span></h2>
+                    <div class="input-row">
+                        <select id="mat-tex-channel">
+                            <option value="base_color">Cor Base (Albedo)</option>
+                            <option value="normal">Normal Map (Relevo)</option>
+                            <option value="roughness">Rugosidade (Roughness)</option>
+                            <option value="metallic">Metálico (Metallic)</option>
+                            <option value="emission">Emissão (Brilho)</option>
+                        </select>
+                        <input type="text" id="mat-tex-path" placeholder="Caminho da imagem (ex: D:\texturas\pele_sapo.png)">
+                        <button class="sm cyan" onclick="trocarAba('tab-dir', document.querySelector('[data-tab=tab-dir]'))">📁 DIR</button>
+                    </div>
+                    <div class="input-row">
+                        <button class="primary" onclick="aplicarTexturaImagem()">🖼️ Aplicar Textura no Canal</button>
+                    </div>
+                    <div id="mat-connected-textures" style="font-size:12px; color:var(--muted);">Nenhuma textura conectada neste material.</div>
+                </div>
+            </div>
+
+            <!-- COLUNA DIREITA: LISTA DE MATERIAIS DO PROJETO -->
+            <div>
+                <div class="card">
+                    <h2>
+                        <span>📚 4. Materiais do Projeto</span>
+                        <span id="mat-count-label" class="subhint">0 materiais</span>
+                    </h2>
+                    <div class="input-row">
+                        <input type="text" id="mat-new-name" placeholder="Nome do novo material (ex: Pele_Sapo_Brilhante)" onkeydown="if(event.key==='Enter') criarNovoMaterial()">
+                        <button class="cyan" onclick="criarNovoMaterial()">➕ Novo Material</button>
+                    </div>
+                    <div id="mat-list" class="obj-list" style="max-height:460px;">
+                        <div class="preview-placeholder">Conecte o Blender para listar os materiais do projeto.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================== ABA: CATÁLOGO UNIVERSAL (v8) ======================== -->
+    <section id="tab-catalog" class="tab-panel">
+        <div class="card">
+            <h2>
+                <span>⚡ Catálogo Universal do Blender 5.1.2 (2.460 Operadores • 83 Modificadores • Atalhos)</span>
+                <span id="cat-stats-label" class="subhint">Carrega sob demanda</span>
+            </h2>
+            <div class="chip-row" style="margin-bottom:0;" id="cat-subtabs">
+                <button class="primary" data-sub="cat-ops" onclick="trocarSubCat('cat-ops', this)">⚙️ Operadores (2.460)</button>
+                <button data-sub="cat-mods" onclick="trocarSubCat('cat-mods', this)">🧩 Modificadores (83)</button>
+                <button data-sub="cat-keys" onclick="trocarSubCat('cat-keys', this)">⌨️ Atalhos de Teclado</button>
+            </div>
+        </div>
+
+        <!-- SUB 1: OPERADORES -->
+        <div id="cat-ops" class="cat-subpanel">
+            <div class="cockpit-grid">
+                <div class="card">
+                    <h2>
+                        <span>🔍 Buscar em Todos os Operadores (PT-BR ou Inglês)</span>
+                        <span id="cat-ops-count" class="subhint">Digite para buscar</span>
+                    </h2>
+                    <div class="input-row">
+                        <input type="text" id="cat-op-query" placeholder="Ex: spin, garrafa, bevel, arredondar, join, espelhar, unwrap, smooth..." onkeydown="if(event.key==='Enter') buscarOperadoresCatalogo()">
+                        <select id="cat-op-module" style="min-width:130px;" onchange="buscarOperadoresCatalogo()">
+                            <option value="">Todos módulos</option>
+                        </select>
+                        <button class="primary" onclick="buscarOperadoresCatalogo()">Buscar</button>
+                    </div>
+                    <div id="cat-ops-list" class="obj-list" style="max-height:400px;">
+                        <div class="preview-placeholder">Clique em <strong>Buscar</strong> ou digite qualquer ferramenta do Blender (ex: <em>spin</em>, <em>bevel</em>, <em>arredondar</em>, <em>espelhar</em>).</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>
+                        <span>🎛️ Parâmetros do Operador</span>
+                        <span id="cat-param-op-id" class="subhint">Selecione "Parâmetros" em um operador</span>
+                    </h2>
+                    <div id="cat-param-form">
+                        <div class="preview-placeholder">Clique em <strong>🎛️ Parâmetros</strong> em qualquer operador à esquerda para montar o formulário automático dele e executar com seus valores.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUB 2: 83 MODIFICADORES + PILHA DO OBJETO -->
+        <div id="cat-mods" class="cat-subpanel" style="display:none;">
+            <div class="cockpit-grid">
+                <div class="card">
+                    <h2>
+                        <span>🧩 Todos os 83 Modificadores do Blender</span>
+                        <span id="cat-mods-count" class="subhint">0 modificadores</span>
+                    </h2>
+                    <div class="input-row">
+                        <input type="text" id="cat-mod-query" placeholder="Buscar modificador (ex: bevel, subsurf, espelhar, solidify, boolean, array, cloth)..." oninput="buscarModificadoresCatalogo()">
+                    </div>
+                    <div id="cat-mods-list" class="obj-list" style="max-height:400px;">
+                        <div class="preview-placeholder">Carregando modificadores...</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>
+                        <span>📚 Pilha de Modificadores do Objeto Selecionado</span>
+                        <span id="cat-active-mods-count" class="subhint">0 aplicados</span>
+                    </h2>
+                    <div id="cat-active-mods-list" class="obj-list" style="max-height:400px;">
+                        <div class="preview-placeholder">Selecione um objeto para ver os modificadores dele.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUB 3: ATALHOS DE TECLADO -->
+        <div id="cat-keys" class="cat-subpanel" style="display:none;">
+            <div class="card">
+                <h2>
+                    <span>⌨️ Atalhos de Teclado do Blender (clique para disparar)</span>
+                    <span id="cat-keys-count" class="subhint">0 atalhos</span>
+                </h2>
+                <div class="input-row">
+                    <input type="text" id="cat-key-query" placeholder="Buscar por tecla ou ação (ex: Ctrl+B, Shift+D, Alt+G, Ctrl+J, duplicar, desfazer, F12)..." onkeydown="if(event.key==='Enter') buscarAtalhosCatalogo()">
+                    <button class="primary" onclick="buscarAtalhosCatalogo()">Buscar Atalhos</button>
+                </div>
+                <div id="cat-keys-list" class="obj-list" style="max-height:420px;">
+                    <div class="preview-placeholder">Carregando atalhos...</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================== ABA: FUNÇÕES PT-BR & RECEITAS (v4) ======================== -->
+    <section id="tab-tools" class="tab-panel">
+        <div class="card">
+            <h2>
+                <span>🔎 Busca de Funções do Blender em Português</span>
+                <span class="subhint">Digite o que quer fazer (ex: "arredondar borda", "suavizar", "espelhar", "luz", "esfera")</span>
+            </h2>
+            <div class="input-row">
+                <input type="text" id="pt-tool-search" placeholder="Ex: arredondar borda, suavizar, espelhar, duplicar, luz, esfera, cor..." oninput="renderizarFerramentasPT()">
+            </div>
+            <div class="chip-row" id="pt-area-filters">
+                <button class="sm primary" data-area="ALL" onclick="filtrarAreaPT('ALL', this)">Todas</button>
+                <button class="sm" data-area="Modelagem" onclick="filtrarAreaPT('Modelagem', this)">🔨 Modelagem</button>
+                <button class="sm" data-area="Objetos" onclick="filtrarAreaPT('Objetos', this)">🧊 Adicionar Objetos</button>
+                <button class="sm" data-area="Material" onclick="filtrarAreaPT('Material', this)">🎨 Material &amp; Cor</button>
+                <button class="sm" data-area="Luz & Câmera" onclick="filtrarAreaPT('Luz & Câmera', this)">💡 Luz &amp; Câmera</button>
+                <button class="sm" data-area="Render" onclick="filtrarAreaPT('Render', this)">🖼️ Render</button>
+            </div>
+            <div id="pt-tool-grid" class="tool-grid"></div>
+        </div>
+
+        <div class="cockpit-grid">
+            <div class="card">
+                <h2><span>🎨 Cor &amp; Material Rápido no Objeto Selecionado</span></h2>
+                <div class="input-row">
+                    <label style="color:var(--muted);">Cor:</label>
+                    <input type="color" id="mat-color-input" value="#2ecc71" style="height:30px; width:56px; padding:2px; background:#141414; border:1px solid var(--border);">
+                    <label style="color:var(--muted);">Rugosidade:</label>
+                    <input type="number" id="mat-rough-input" value="0.45" min="0" max="1" step="0.05" style="width:70px;">
+                    <label style="color:var(--muted);">Metálico:</label>
+                    <input type="number" id="mat-metal-input" value="0" min="0" max="1" step="0.1" style="width:70px;">
+                </div>
+                <button class="primary" onclick="aplicarCorRapida()">🎨 Aplicar Cor no Objeto Selecionado</button>
+            </div>
+
+            <div class="card">
+                <h2><span>🧪 Receitas Prontas (Sequências Passo a Passo)</span></h2>
+                <div style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid #303030;">
+                    <strong style="color:#fff;">🚶 1. Animar objeto selecionado andando de A até B</strong>
+                    <div class="input-row" style="margin-top:6px;">
+                        <label style="color:var(--muted);">De X,Y,Z:</label>
+                        <input type="text" id="rec-pos-a" value="0, 0, 0" style="min-width:95px;">
+                        <label style="color:var(--muted);">Até X,Y,Z:</label>
+                        <input type="text" id="rec-pos-b" value="4, 0, 0" style="min-width:95px;">
+                    </div>
+                    <div class="input-row" style="margin-bottom:0;">
+                        <label style="color:var(--muted);">Frames:</label>
+                        <input type="number" id="rec-f1" value="1" style="width:65px;">
+                        <span style="color:var(--muted);">até</span>
+                        <input type="number" id="rec-f2" value="60" style="width:65px;">
+                        <button class="primary" onclick="rodarReceitaAndar()">▶ Executar Receita</button>
+                    </div>
+                </div>
+                <div>
+                    <strong style="color:#fff;">🎬 2. Trocar animação do personagem e renderizar miniatura</strong>
+                    <div class="input-row" style="margin-top:6px; margin-bottom:0;">
+                        <select id="rec-anim-name" style="flex:1; min-width:200px;">
+                            <option value="">(Usar animação ativa atual)</option>
+                        </select>
+                        <label style="color:var(--muted);">Frame:</label>
+                        <input type="number" id="rec-anim-frame" value="15" style="width:65px;">
+                        <button class="green" onclick="rodarReceitaAnimRender()">▶ Trocar &amp; Renderizar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================== ABA 2: IMPORTAR & EXPORTAR (Item 7) ======================== -->
+    <section id="tab-io" class="tab-panel">
+        <div class="cockpit-grid">
+            <div class="card">
+                <h2><span>📥 Importar Arquivo 3D (FBX, GLB, OBJ)</span></h2>
+                <div class="input-row">
+                    <input type="text" id="io-import-path" placeholder="Caminho do arquivo (ex: D:\modelos\robo.fbx ou sapo.glb)">
+                    <button class="sm cyan" onclick="trocarAba('tab-dir', document.querySelector('[data-tab=tab-dir]'))">📁 Escolher no DIR</button>
+                </div>
+                <div class="input-row" style="margin-bottom:0;">
+                    <button class="primary" onclick="importarArquivoIO()">📥 Importar no Blender Live</button>
+                    <span class="subhint">Suporta .fbx, .glb, .gltf, .obj, .usd, .stl, .ply</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><span>📤 Exportar Cena Atual (GLB, FBX, OBJ)</span></h2>
+                <div class="input-row">
+                    <select id="io-export-fmt">
+                        <option value="glb">GLB (glTF 2.0)</option>
+                        <option value="fbx">FBX (.fbx)</option>
+                        <option value="obj">OBJ (.obj)</option>
+                        <option value="stl">STL (.stl)</option>
+                        <option value="usd">USD (.usd)</option>
+                    </select>
+                    <input type="text" id="io-export-path" placeholder="Opcional: caminho de saída (vazio = salva em D:\MuseControl\exports\)">
+                </div>
+                <div class="input-row" style="margin-bottom:0;">
+                    <button class="primary" onclick="exportarArquivoIO()">📤 Exportar do Blender Live</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>
+                <span>📚 Histórico de Arquivos Importados e Exportados</span>
+                <button class="sm" onclick="carregarHistoricoIO()">🔄 Atualizar Histórico</button>
+            </h2>
+            <div id="io-history-list">Carregando histórico...</div>
+        </div>
+    </section>
+
+    <!-- ======================== ABA 3: MENUS DO BLENDER (v1 preservado) ======================== -->
+    <section id="tab-menus" class="tab-panel">
+        <div class="card">
+            <div class="blender-topbar">
+                <button class="menu-tab active" data-menu="TOPBAR_MT_file" onclick="carregarMenu('TOPBAR_MT_file', this)">File</button>
+                <button class="menu-tab" data-menu="TOPBAR_MT_edit" onclick="carregarMenu('TOPBAR_MT_edit', this)">Edit</button>
+                <button class="menu-tab" data-menu="TOPBAR_MT_render" onclick="carregarMenu('TOPBAR_MT_render', this)">Render</button>
+                <button class="menu-tab" data-menu="TOPBAR_MT_window" onclick="carregarMenu('TOPBAR_MT_window', this)">Window</button>
+                <button class="menu-tab" data-menu="TOPBAR_MT_help" onclick="carregarMenu('TOPBAR_MT_help', this)">Help</button>
+                <span class="topbar-spacer"></span>
+                <label class="inline-check">
+                    <input type="checkbox" id="chk-focus" checked>
+                    Focar Blender em diálogos
+                </label>
+                <button class="sm" onclick="expandirTodosSubmenus(true)">Expandir Tudo</button>
+                <button class="sm" onclick="expandirTodosSubmenus(false)">Recolher Tudo</button>
+            </div>
+
+            <div class="input-row">
+                <label for="direct-filepath" style="color: var(--muted); white-space: nowrap;">Caminho direto (opcional):</label>
+                <input type="text" id="direct-filepath" placeholder="Ex: D:\MuseControl\cena.blend (para executar Open/Save/Import/Export sem diálogo)">
+                <button class="sm cyan" onclick="trocarAba('tab-dir', document.querySelector('[data-tab=tab-dir]'))">📁 Escolher no DIR</button>
+            </div>
+
+            <h2 id="menu-heading">
+                <span>Menu: File (TOPBAR_MT_file)</span>
+                <span id="menu-mode-hint" class="subhint"></span>
+            </h2>
+            <div id="menu-container" class="menu-tree">Carregando menu...</div>
+        </div>
+
+        <div class="card">
+            <h2>
+                <span>🔍 Explorador de Todos os Menus do Blender (*_MT_*)</span>
+                <span class="subhint">Mapeie qualquer menu interno do Blender ao vivo</span>
+            </h2>
+            <div class="input-row">
+                <input type="text" id="menu-search-input" placeholder="Buscar menu (ex: VIEW3D_MT_add, VIEW3D_MT_object, MESH)" onkeydown="if(event.key==='Enter') buscarMenus()">
+                <button class="cyan" onclick="buscarMenus()">Buscar Menus</button>
+                <button class="sm" onclick="carregarMenu('VIEW3D_MT_add')">View3D &gt; Add</button>
+                <button class="sm" onclick="carregarMenu('VIEW3D_MT_object')">View3D &gt; Object</button>
+                <button class="sm" onclick="carregarMenu('VIEW3D_MT_mesh_add')">Add &gt; Mesh</button>
+            </div>
+            <div id="menu-search-results" class="menu-search-results"></div>
+        </div>
+    </section>
+
+    <!-- ======================== ABA 4: EXPLORADOR DIR ======================== -->
+    <section id="tab-dir" class="tab-panel">
+        <div class="card">
+            <h2><span>📁 Explorador MS-DOS DIR</span></h2>
+            <div id="dir-shortcuts" class="input-row" style="margin-bottom: 8px;"></div>
+            <div class="input-row">
+                <input type="text" id="dir-path-input" placeholder="Caminho da pasta (ex: D:\MuseControl)" onkeydown="if(event.key==='Enter') listarDir(this.value)">
+                <button class="primary" onclick="listarDir(document.getElementById('dir-path-input').value)">DIR</button>
+                <button onclick="abrirNoWindows(document.getElementById('dir-path-input').value)">Abrir no Explorer</button>
+            </div>
+            <div id="dir-list">Carregando diretório...</div>
+        </div>
+    </section>
+
+    <!-- ======================== ABA 5: HEADLESS (-b) & PYTHON ======================== -->
+    <section id="tab-cli" class="tab-panel">
+        <div class="card">
+            <h2><span>⚡ Blender Headless (<code>blender -b</code>) — Funciona mesmo fechado</span></h2>
+            <div class="input-row">
+                <label style="color: var(--muted);">Arquivo .blend (opcional):</label>
+                <input type="text" id="cli-filepath" placeholder="Vazio = cena padrão do Blender, ou informe caminho de um .blend">
+            </div>
+            <div class="input-row">
+                <button class="cyan" onclick="cliInspect()">🔍 Inspecionar Cena (-b)</button>
+                <label style="color: var(--muted);">Frame:</label>
+                <input type="number" id="cli-frame" value="1" style="width: 75px;">
+                <button class="primary" onclick="cliRender()">🖼️ Renderizar PNG (-b)</button>
+                <select id="cli-export-fmt">
+                    <option value="glb">Exportar GLB</option>
+                    <option value="fbx">Exportar FBX</option>
+                    <option value="obj">Exportar OBJ</option>
+                    <option value="stl">Exportar STL</option>
+                    <option value="usd">Exportar USD</option>
+                </select>
+                <button onclick="cliExport()">📦 Exportar (-b)</button>
+            </div>
+            <div id="cli-render-preview-box"></div>
+        </div>
+
+        <div class="card">
+            <h2><span>🐍 Executar Script Python (<code>bpy</code>)</span></h2>
+            <textarea id="py-code">import bpy
+print("Blender:", bpy.app.version_string)
+print("Objetos na cena:", [o.name for o in bpy.data.objects])
+</textarea>
+            <div class="input-row" style="margin-top: 8px; margin-bottom: 0;">
+                <button class="primary" onclick="executarPythonLive()">▶ Rodar no Blender Live (:5051)</button>
+                <button class="cyan" onclick="executarPythonCli()">⚡ Rodar em Headless (blender -b)</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================== CONSOLE LEGÍVEL (Item 8) ======================== -->
+    <div class="console-wrap">
+        <div class="console-header">
+            <span class="console-title">💬 Resumo das Ações (texto simples)</span>
+            <div class="header-actions">
+                <button class="sm cyan" onclick="copiarUltimaResposta()">📋 Copiar Resposta</button>
+                <button class="sm" onclick="baixarLogTexto()">⬇️ Baixar Resumo (.txt)</button>
+                <button class="sm" onclick="baixarUltimoJson()">⬇️ Baixar JSON</button>
+                <button class="sm" onclick="limparLog()">🧹 Limpar</button>
+            </div>
+        </div>
+        <div id="simple-log" class="simple-log">
+            <div class="simple-log-line">Inicializando MuseControl v2...</div>
+        </div>
+        <details class="raw-json-box muse-only">
+            <summary>Ver detalhes técnicos completos (JSON da última resposta)</summary>
+            <pre id="raw-json">{}</pre>
+        </details>
+    </div>
+</main>
+
+<script>
+const API = (location.protocol === 'file:') ? 'http://127.0.0.1:5050' : '';
+let currentMenuId = 'TOPBAR_MT_file';
+let blenderConnected = false;
+let lastState = null;
+let lastSelectedObjName = null;
+let lastRawPayload = {};
+let simpleLogHistory = [];
+let pendingConfirmAction = null;
+
+// Operadores potencialmente destrutivos que exigem confirmação explícita (Item 6)
+const DESTRUCTIVE_OPS = new Set([
+    'wm.read_homefile',
+    'wm.revert_mainfile',
+    'outliner.orphans_purge',
+    'wm.read_factory_settings',
+    'object.delete',
+    'wm.quit_blender',
+]);
+
+function escapeHtml(s) {
+    return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+// =========================================================================
+// CONSOLE LEGÍVEL & AVISOS CLAROS DE ERRO (Itens 8 & 9)
+// =========================================================================
+
+function mostrarErro(msg) {
+    const b = document.getElementById('error-banner');
+    document.getElementById('error-banner-text').textContent = msg;
+    b.classList.add('show');
+}
+
+function esconderErro() {
+    document.getElementById('error-banner').classList.remove('show');
+}
+
+function registrarLog(textoSimples, dadosTecnicos = null, isError = false) {
+    const ts = new Date().toLocaleTimeString('pt-BR');
+    simpleLogHistory.unshift({ ts, text: textoSimples, isError });
+    if (simpleLogHistory.length > 80) simpleLogHistory.pop();
+
+    const box = document.getElementById('simple-log');
+    box.innerHTML = simpleLogHistory.map(item =>
+        `<div class="simple-log-line ${item.isError ? 'err' : ''}">` +
+        `<span class="simple-log-time">[${item.ts}]</span>${escapeHtml(item.text)}</div>`
+    ).join('');
+
+    if (dadosTecnicos !== null && dadosTecnicos !== undefined) {
+        lastRawPayload = dadosTecnicos;
+        document.getElementById('raw-json').textContent =
+            typeof dadosTecnicos === 'string' ? dadosTecnicos : JSON.stringify(dadosTecnicos, null, 2);
+    }
+
+    if (isError) mostrarErro(textoSimples);
+    else esconderErro();
+}
+
+function extrairMensagem(data, fallbackOk = 'Ação concluída.') {
+    if (!data) return { ok: false, text: 'Sem resposta do servidor local.' };
+    if (data.ok === false) {
+        return { ok: false, text: data.friendly_error || data.error || data.message || 'Erro ao executar comando.' };
+    }
+    return { ok: true, text: data.message || data.status || fallbackOk };
+}
+
+async function copiarUltimaResposta() {
+    const latestSimple = simpleLogHistory[0] ? `[${simpleLogHistory[0].ts}] ${simpleLogHistory[0].text}` : '';
+    const text = `${latestSimple}\n\n${JSON.stringify(lastRawPayload, null, 2)}`;
+    try {
+        await navigator.clipboard.writeText(text);
+        registrarLog('📋 Resposta copiada para a área de transferência.');
+    } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        registrarLog('📋 Resposta copiada para a área de transferência.');
+    }
+}
+
+function baixarArquivo(nome, conteudo, tipo = 'text/plain;charset=utf-8') {
+    const blob = new Blob([conteudo], { type: tipo });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nome;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}
+
+function baixarLogTexto() {
+    const lines = simpleLogHistory.map(i => `[${i.ts}] ${i.isError ? 'ERRO: ' : ''}${i.text}`).join('\n');
+    const nome = `musecontrol_log_${Date.now()}.txt`;
+    baixarArquivo(nome, lines || 'Log vazio.');
+    registrarLog(`⬇️ Resumo baixado com sucesso: ${nome}`);
+}
+
+function baixarUltimoJson() {
+    const nome = `musecontrol_resposta_${Date.now()}.json`;
+    baixarArquivo(nome, JSON.stringify(lastRawPayload, null, 2), 'application/json');
+    registrarLog(`⬇️ JSON completo baixado com sucesso: ${nome}`);
+}
+
+function resumirOQueFiz() {
+    const acoes = simpleLogHistory.filter(i => !i.isError).slice(0, 8).reverse();
+    if (!acoes.length) {
+        registrarLog('📝 Ainda não há ações registradas nesta sessão.');
+        return;
+    }
+    const resumo = '📝 Resumo das suas últimas ações: ' + acoes.map(a => a.text.replace(/^[^\wÀ-ÿ]+/, '')).join(' → ');
+    registrarLog(resumo, { acoes_recentes: acoes });
+}
+
+function alternarModoUI() {
+    const isSimple = document.body.classList.toggle('simple-mode');
+    document.getElementById('btn-ui-mode').textContent = isSimple ? '👤 Modo: Everaldo (Simples)' : '👤 Modo: Muse (Completo)';
+    if (isSimple) {
+        const activeTab = document.querySelector('.tab-panel.active');
+        if (activeTab && (activeTab.id === 'tab-menus' || activeTab.id === 'tab-cli')) {
+            trocarAba('tab-cena', document.querySelector('[data-tab=tab-cena]'));
+        }
+    }
+    registrarLog(isSimple ? '👤 Modo Everaldo ativado (interface limpa, sem JSON nem Python).' : '👤 Modo Muse ativado (todos os controles e JSON visíveis).');
+}
+
+function limparLog() {
+    simpleLogHistory = [];
+    document.getElementById('simple-log').innerHTML = '<div class="simple-log-line">Resumo limpo.</div>';
+    document.getElementById('raw-json').textContent = '{}';
+    esconderErro();
+}
+
+// =========================================================================
+// CONFIRMAÇÃO DE SEGURANÇA NA PÁGINA (Item 6)
+// =========================================================================
+
+function pedirConfirmacao(mensagem, callback) {
+    pendingConfirmAction = callback;
+    document.getElementById('confirm-banner-text').textContent = mensagem;
+    document.getElementById('confirm-banner').classList.add('show');
+    document.getElementById('confirm-banner').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function cancelarConfirmacao() {
+    pendingConfirmAction = null;
+    document.getElementById('confirm-banner').classList.remove('show');
+    registrarLog('🛡️ Ação cancelada por segurança. Nada foi apagado.');
+}
+
+document.getElementById('btn-confirm-yes').addEventListener('click', async () => {
+    const fn = pendingConfirmAction;
+    pendingConfirmAction = null;
+    document.getElementById('confirm-banner').classList.remove('show');
+    if (fn) await fn();
+});
+
+// =========================================================================
+// NAVEGAÇÃO & API
+// =========================================================================
+
+function trocarAba(tabId, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    if (btn) btn.classList.add('active');
+    if (tabId === 'tab-dir' && !document.getElementById('dir-path-input').value) listarDir('');
+    if (tabId === 'tab-io') carregarHistoricoIO();
+    if (tabId === 'tab-menus' && !document.getElementById('menu-container').dataset.loaded) carregarMenu(currentMenuId);
+    if (tabId === 'tab-catalog' && !document.getElementById('cat-ops-list').dataset.loaded) {
+        buscarOperadoresCatalogo();
+    }
+}
+
+async function apiJson(path, opts = {}) {
+    try {
+        const res = await fetch(API + path, {
+            headers: { 'Content-Type': 'application/json' },
+            ...opts,
+        });
+        const text = await res.text();
+        try {
+            return { ok: res.ok, status: res.status, data: JSON.parse(text) };
+        } catch {
+            return { ok: res.ok, status: res.status, data: { ok: false, error: text, friendly_error: 'Resposta inesperada do servidor local.' } };
+        }
+    } catch (e) {
+        return {
+            ok: false,
+            status: 0,
+            data: {
+                ok: false,
+                error: String(e),
+                friendly_error: 'Não foi possível falar com o servidor ponte.py (porta 5050). Verifique se o install_and_run.bat está rodando.',
+            },
+        };
+    }
+}
+
+// =========================================================================
+// ESTADO GLOBAL, OBJETOS, CÂMERAS E TRANSFORM (Itens 2, 3, 4)
+// =========================================================================
+
+let _lastServerFrame = null;
+let _lastServerRangeStart = null;
+let _lastServerRangeEnd = null;
+let _lastObjSig = '';
+let _lastCamSig = '';
+let _lastAnimSig = '';
+let _lastKfSig = '';
+let _lastTfSig = '';
+
+function atualizarBarraEstado(st) {
+    lastState = st;
+    const badge = document.getElementById('conn-badge');
+    blenderConnected = Boolean(st && st.connected);
+
+    if (blenderConnected) {
+        badge.className = 'badge online';
+        badge.textContent = `● Blender ${st.version || '5.1'} CONECTADO`;
+        document.getElementById('st-file').textContent = (st.filename || '(Sem título)') + (st.is_dirty ? ' (não salvo*)' : '');
+        if (st.last_saved_at) {
+            document.getElementById('st-saved-at').textContent = `✓ Salvo às ${st.last_saved_at}`;
+        }
+        document.getElementById('st-scene').textContent = st.scene || '-';
+        document.getElementById('st-cam').textContent = st.active_camera || '(nenhuma)';
+        document.getElementById('st-objs').textContent = st.object_count ?? '-';
+        document.getElementById('st-active').textContent = st.active_object || '(nenhum)';
+        document.getElementById('st-action').textContent = (st.animation && st.animation.active_action) ? st.animation.active_action : '(nenhuma)';
+        document.getElementById('st-frame').textContent = `${st.frame_current} / ${st.frame_start}..${st.frame_end}` + (st.is_playing ? ' ▶' : '');
+        document.getElementById('st-engine').textContent = st.render_engine || '-';
+
+        document.getElementById('timeline-status').textContent =
+            `Frame ${st.frame_current} (${st.frame_start}..${st.frame_end} @ ${st.fps || 24}fps) ${st.is_playing ? '▶ Tocando' : '⏸ Pausado'}`;
+
+        // Só atualiza os inputs de Frame e Faixa quando o valor REALMENTE mudou no Blender
+        // (evita sobrescrever o que o usuário/Muse acabou de digitar durante o polling de 4s)
+        const srvFrame = st.frame_current ?? 1;
+        if (srvFrame !== _lastServerFrame) {
+            _lastServerFrame = srvFrame;
+            if (document.activeElement !== document.getElementById('frame-input')) {
+                document.getElementById('frame-input').value = srvFrame;
+            }
+        }
+        const srvStart = st.frame_start ?? 1;
+        if (srvStart !== _lastServerRangeStart) {
+            _lastServerRangeStart = srvStart;
+            if (document.activeElement !== document.getElementById('range-start-input')) {
+                document.getElementById('range-start-input').value = srvStart;
+            }
+        }
+        const srvEnd = st.frame_end ?? 250;
+        if (srvEnd !== _lastServerRangeEnd) {
+            _lastServerRangeEnd = srvEnd;
+            if (document.activeElement !== document.getElementById('range-end-input')) {
+                document.getElementById('range-end-input').value = srvEnd;
+            }
+        }
+
+        renderizarListaObjetos();
+        renderizarCameras();
+        preencherCamposTransform(st.active_object_info, false);
+        renderizarListaAnimacoes();
+        renderizarKeyframes();
+        renderizarPainelNLA();
+        renderizarPainelRig();
+        renderizarPainelMateriais();
+        renderizarPilhaModificadores();
+    } else {
+        badge.className = 'badge offline';
+        badge.textContent = st && st.window_open
+            ? '● Blender aberto SEM ponte (clique Abrir Conectado)'
+            : '● Blender FECHADO';
+        ['st-file', 'st-scene', 'st-cam', 'st-objs', 'st-active', 'st-action', 'st-frame', 'st-engine']
+            .forEach(id => document.getElementById(id).textContent = '-');
+    }
+}
+
+function renderizarListaObjetos() {
+    const box = document.getElementById('obj-list');
+    const objs = (lastState && lastState.objects_detail) ? lastState.objects_detail : [];
+    const filtro = (document.getElementById('obj-filter').value || '').trim().toLowerCase();
+
+    const filtrados = filtro
+        ? objs.filter(o => o.name.toLowerCase().includes(filtro) || (o.type_pt || '').toLowerCase().includes(filtro) || o.type.toLowerCase().includes(filtro))
+        : objs;
+
+    document.getElementById('obj-count-label').textContent = `${filtrados.length} de ${objs.length} objetos`;
+
+    const sig = JSON.stringify([blenderConnected, filtro, filtrados.map(o => [o.name, o.type, o.visible, o.active])]);
+    if (sig === _lastObjSig) return;
+    _lastObjSig = sig;
+
+    if (!blenderConnected) {
+        box.innerHTML = '<div class="preview-placeholder">Clique em "Abrir Blender 5.1.2 (Conectado)" para listar os objetos.</div>';
+        return;
+    }
+    if (!filtrados.length) {
+        box.innerHTML = '<div class="preview-placeholder">Nenhum objeto encontrado.</div>';
+        return;
+    }
+
+    box.innerHTML = filtrados.map(o => {
+        const nJson = JSON.stringify(o.name);
+        const visLabel = o.visible ? 'Visível' : 'Escondido';
+        const visClass = o.visible ? 'vis-pill' : 'hidden-pill';
+        const eyeBtn = o.visible ? '👁️' : '🙈';
+        return `
+            <div class="obj-item ${o.active ? 'active' : ''}">
+                <div class="obj-main" onclick='selecionarObjeto(${nJson})' title="Clique para selecionar ${escapeHtml(o.name)}">
+                    <span class="obj-name">${o.active ? '▶ ' : ''}${escapeHtml(o.name)}</span>
+                    <span class="pill">${escapeHtml(o.type_pt || o.type)}</span>
+                    <span class="pill ${visClass}">${visLabel}</span>
+                </div>
+                <div class="obj-actions">
+                    <button class="sm" title="Selecionar" onclick='selecionarObjeto(${nJson})'>Selecionar</button>
+                    <button class="sm" title="Mostrar ou esconder" onclick='alternarVisibilidade(${nJson})'>${eyeBtn}</button>
+                    <button class="sm danger" title="Apagar objeto (pede confirmação)" onclick='pedirApagarObjeto(${nJson})'>🗑️</button>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+function preencherCamposTransform(info, force = false) {
+    const lbl = document.getElementById('tf-selected-name');
+    if (!info) {
+        lbl.textContent = 'Nenhum objeto selecionado';
+        if (lastSelectedObjName !== null || _lastTfSig !== 'NONE') {
+            lastSelectedObjName = null;
+            _lastTfSig = 'NONE';
+            ['tf-loc-x','tf-loc-y','tf-loc-z','tf-rot-x','tf-rot-y','tf-rot-z','tf-scl-x','tf-scl-y','tf-scl-z']
+                .forEach(id => { document.getElementById(id).value = ''; });
+        }
+        return;
+    }
+    lbl.textContent = `Selecionado: ${info.name} (${info.type_pt || info.type})`;
+
+    const tfSig = JSON.stringify([info.name, info.location, info.rotation_deg, info.scale]);
+    if (!force && tfSig === _lastTfSig) return;
+
+    // Não sobrescreve enquanto o usuário/agente está digitando no mesmo objeto, salvo se force=true
+    const editingTransform = document.activeElement && document.activeElement.id && document.activeElement.id.startsWith('tf-');
+    if (editingTransform && !force && lastSelectedObjName === info.name) return;
+
+    _lastTfSig = tfSig;
+    lastSelectedObjName = info.name;
+    document.getElementById('tf-loc-x').value = info.location[0];
+    document.getElementById('tf-loc-y').value = info.location[1];
+    document.getElementById('tf-loc-z').value = info.location[2];
+    document.getElementById('tf-rot-x').value = info.rotation_deg[0];
+    document.getElementById('tf-rot-y').value = info.rotation_deg[1];
+    document.getElementById('tf-rot-z').value = info.rotation_deg[2];
+    document.getElementById('tf-scl-x').value = info.scale[0];
+    document.getElementById('tf-scl-y').value = info.scale[1];
+    document.getElementById('tf-scl-z').value = info.scale[2];
+}
+
+function renderizarCameras() {
+    const box = document.getElementById('camera-list');
+    const cams = (lastState && lastState.cameras) ? lastState.cameras : [];
+    const activeCam = lastState ? lastState.active_camera : null;
+    const sig = JSON.stringify([cams, activeCam]);
+    if (sig === _lastCamSig) return;
+    _lastCamSig = sig;
+
+    if (!cams.length) {
+        box.innerHTML = '<span class="subhint">Nenhuma câmera na cena atual.</span>';
+        return;
+    }
+    box.innerHTML = cams.map(c => {
+        const isAct = c === activeCam;
+        return `<button class="sm cam-btn ${isAct ? 'active' : ''}" onclick='ativarCamera(${JSON.stringify(c)})'>🎥 ${escapeHtml(c)}${isAct ? ' (ativa)' : ''}</button>`;
+    }).join('');
+}
+
+function renderizarListaAnimacoes() {
+    const box = document.getElementById('action-list');
+    const anim = lastState ? lastState.animation : null;
+    const actions = (anim && anim.actions) ? anim.actions : [];
+    const filtro = (document.getElementById('action-filter').value || '').trim().toLowerCase();
+
+    document.getElementById('anim-target-label').textContent = anim && anim.target_object
+        ? `${anim.target_object} (${anim.target_type_pt || ''})`
+        : '(nenhum objeto)';
+
+    const filtradas = filtro
+        ? actions.filter(a => a.name.toLowerCase().includes(filtro))
+        : actions;
+
+    document.getElementById('action-count-label').textContent = `${filtradas.length} de ${actions.length} animações`;
+
+    const sig = JSON.stringify([blenderConnected, filtro, filtradas.map(a => [a.name, a.frame_start, a.frame_end, a.is_active])]);
+    if (sig === _lastAnimSig) return;
+    _lastAnimSig = sig;
+
+    // Atualiza também o seletor suspenso da receita "Trocar animação e renderizar"
+    const recSel = document.getElementById('rec-anim-name');
+    if (recSel) {
+        const curVal = recSel.value;
+        recSel.innerHTML = '<option value="">(Usar animação ativa atual)</option>' +
+            actions.map(a => `<option value="${escapeHtml(a.name)}">${escapeHtml(a.name)} (f${a.frame_start}..${a.frame_end})</option>`).join('');
+        if (actions.some(a => a.name === curVal)) recSel.value = curVal;
+    }
+
+    if (!blenderConnected) {
+        box.innerHTML = '<div class="preview-placeholder">Conecte o Blender para listar as animações.</div>';
+        return;
+    }
+    if (!filtradas.length) {
+        box.innerHTML = '<div class="preview-placeholder">Nenhuma animação encontrada neste filtro.</div>';
+        return;
+    }
+
+    box.innerHTML = filtradas.map(a => {
+        const nJson = JSON.stringify(a.name);
+        return `
+            <div class="action-item ${a.is_active ? 'active' : ''}" onclick='ativarAnimacao(${nJson})'>
+                <div style="min-width:0; flex:1;">
+                    <span class="obj-name">${a.is_active ? '▶ ' : ''}${escapeHtml(a.name)}</span>
+                    <span class="pill">f${a.frame_start}..${a.frame_end} (${a.duration}f)</span>
+                </div>
+                <div class="obj-actions">
+                    <button class="sm ${a.is_active ? 'green' : 'primary'}" onclick='event.stopPropagation(); ativarAnimacao(${nJson})'>
+                        ${a.is_active ? 'Ativa' : 'Usar'}
+                    </button>
+                    <button class="sm cyan" title="Adicionar esta animação à fila da Sequência NLA" onclick='event.stopPropagation(); enfileirarAnimacaoNLA(${nJson})'>+NLA</button>
+                    <button class="sm danger" title="Excluir esta animação (pede confirmação)" onclick='event.stopPropagation(); pedirExcluirAnimacao(${nJson})'>🗑️</button>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+function renderizarKeyframes() {
+    const box = document.getElementById('kf-chips');
+    const lbl = document.getElementById('kf-summary-label');
+    const anim = lastState ? lastState.animation : null;
+    const curFrame = lastState ? lastState.frame_current : 1;
+
+    const sig = JSON.stringify([anim ? anim.active_action : null, anim ? anim.active_keyframe_frames : [], curFrame]);
+    if (sig === _lastKfSig) return;
+    _lastKfSig = sig;
+
+    if (!anim || !anim.active_action) {
+        lbl.textContent = 'Sem animação ativa';
+        box.innerHTML = '<span class="subhint">Selecione uma animação ou grave um keyframe no frame atual.</span>';
+        return;
+    }
+
+    const frames = anim.active_keyframe_frames || [];
+    lbl.textContent = `${anim.active_action} • ${anim.active_keyframe_count || 0} keyframes`;
+
+    if (!frames.length) {
+        box.innerHTML = '<span class="subhint">Esta animação ainda não possui keyframes.</span>';
+        return;
+    }
+
+    box.innerHTML = frames.map(f =>
+        `<button class="kf-chip ${f === curFrame ? 'current' : ''}" onclick="irParaFrame(${f})" title="Pular para o frame ${f}">◆ ${f}</button>`
+    ).join('');
+}
+
+async function ativarAnimacao(actionName) {
+    const fitTimeline = document.getElementById('chk-fit-timeline').checked;
+    const { data } = await apiJson('/api/scene/action/set', {
+        method: 'POST',
+        body: JSON.stringify({ action: actionName, fit_timeline: fitTimeline, jump_start: true }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎭 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function criarNovaAnimacao() {
+    const input = document.getElementById('new-action-name');
+    const name = input.value.trim() || 'NovaAnimacao';
+    const { data } = await apiJson('/api/scene/action/new', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎭 ${res.text}` : res.text, data, !res.ok);
+    if (res.ok) input.value = '';
+    if (data.state) atualizarBarraEstado(data.state);
+}
+
+async function desvincularAnimacao() {
+    const { data } = await apiJson('/api/scene/action/clear', {
+        method: 'POST',
+        body: JSON.stringify({}),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎭 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+function pedirExcluirAnimacao(actionName) {
+    pedirConfirmacao(`Tem certeza que deseja EXCLUIR permanentemente a animação "${actionName}" do projeto?`, async () => {
+        const { data } = await apiJson('/api/scene/action/delete', {
+            method: 'POST',
+            body: JSON.stringify({ action: actionName, confirm: true }),
+        });
+        const res = extrairMensagem(data);
+        registrarLog(res.ok ? `🗑️ ${res.text}` : res.text, data, !res.ok);
+        if (data.state) atualizarBarraEstado(data.state);
+    });
+}
+
+function pedirLimparOrfas() {
+    pedirConfirmacao('Tem certeza que deseja EXCLUIR todas as animações órfãs (que não estão em uso por nenhum objeto da cena)?', async () => {
+        const { data } = await apiJson('/api/scene/action/purge_orphans', {
+            method: 'POST',
+            body: JSON.stringify({ confirm: true }),
+        });
+        const res = extrairMensagem(data);
+        registrarLog(res.ok ? `🧹 ${res.text}` : res.text, data, !res.ok);
+        if (data.state) atualizarBarraEstado(data.state);
+    });
+}
+
+async function aplicarFaixaTimeline() {
+    const start = parseInt(document.getElementById('range-start-input').value || '1', 10);
+    const end = parseInt(document.getElementById('range-end-input').value || '250', 10);
+    const { data } = await apiJson('/api/scene/timeline', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'set_range', start, end }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎞️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+}
+
+async function restaurarFaixaPadrao() {
+    const { data } = await apiJson('/api/scene/timeline', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'set_range', start: 1, end: 250, jump_start: true }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎞️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+}
+
+// =========================================================================
+// SEQUENCIADOR DE ANIMAÇÕES NLA (v5)
+// =========================================================================
+
+let nlaQueue = [];
+let _lastNlaSig = '';
+let _lastNlaOptsSig = '';
+
+function preencherSelectNLA() {
+    const sel = document.getElementById('nla-action-select');
+    if (!sel) return;
+    const actions = (lastState && lastState.animation && lastState.animation.actions) ? lastState.animation.actions : [];
+    const filtro = (document.getElementById('nla-action-filter').value || '').trim().toLowerCase();
+    const filtradas = filtro ? actions.filter(a => a.name.toLowerCase().includes(filtro)) : actions;
+    const curVal = sel.value;
+    if (!filtradas.length) {
+        sel.innerHTML = '<option value="">(Nenhuma animação encontrada)</option>';
+        return;
+    }
+    sel.innerHTML = filtradas.map(a =>
+        `<option value="${escapeHtml(a.name)}">${escapeHtml(a.name)} (f${a.frame_start}..${a.frame_end}, ${a.duration}f)</option>`
+    ).join('');
+    if (filtradas.some(a => a.name === curVal)) sel.value = curVal;
+}
+
+function renderizarPainelNLA() {
+    const nla = lastState ? lastState.nla : null;
+    const actions = (lastState && lastState.animation && lastState.animation.actions) ? lastState.animation.actions : [];
+    const objs = (lastState && lastState.objects_detail) ? lastState.objects_detail : [];
+
+    // Atualiza opções de alvo + animações só quando mudarem
+    const optsSig = JSON.stringify([actions.map(a => a.name), objs.map(o => o.name)]);
+    if (optsSig !== _lastNlaOptsSig) {
+        _lastNlaOptsSig = optsSig;
+        preencherSelectNLA();
+        const tSel = document.getElementById('nla-target-select');
+        if (tSel) {
+            const prevT = tSel.value;
+            tSel.innerHTML = '<option value="">Automático (Armature / Selecionado)</option>' +
+                objs.map(o => `<option value="${escapeHtml(o.name)}">${escapeHtml(o.name)} (${escapeHtml(o.type_pt || o.type)})</option>`).join('');
+            if (objs.some(o => o.name === prevT)) tSel.value = prevT;
+        }
+    }
+
+    const sig = JSON.stringify(nla || {});
+    if (sig === _lastNlaSig) return;
+    _lastNlaSig = sig;
+
+    const badge = document.getElementById('nla-target-badge');
+    const summary = document.getElementById('nla-active-summary');
+    const toggleBtn = document.getElementById('btn-nla-toggle');
+    const view = document.getElementById('nla-timeline-view');
+    if (!badge || !view) return;
+
+    if (!nla || !nla.target_object) {
+        badge.textContent = 'Alvo: (conecte o Blender)';
+        summary.textContent = '0 faixas';
+        toggleBtn.textContent = '⚡ NLA: -';
+        view.innerHTML = '<div class="preview-placeholder">Conecte o Blender para gerenciar sequências NLA.</div>';
+        return;
+    }
+
+    badge.textContent = `Alvo detectado: ${nla.target_object} (${nla.target_type_pt || ''})`;
+    toggleBtn.textContent = nla.use_nla ? '⚡ NLA: LIGADO' : '⚡ NLA: DESLIGADO';
+    const strips = nla.strips || [];
+    summary.textContent = strips.length
+        ? `${strips.length} animações • f${nla.sequence_start}..${nla.sequence_end}`
+        : '0 faixas';
+
+    if (!strips.length) {
+        view.innerHTML = '<div class="preview-placeholder">Nenhuma sequência NLA aplicada ainda neste objeto.</div>';
+        return;
+    }
+
+    if (!nla.has_muse_sequence && strips.length > 8) {
+        view.innerHTML = `<div class="preview-placeholder">📦 Este arquivo trouxe <strong>${strips.length} faixas NLA brutas</strong> do importador GLB.<br>Monte sua fila à esquerda (com <strong>+NLA</strong> ou pelo seletor) e clique em <strong>Aplicar Sequência NLA no Blender</strong> para ver a timeline limpa aqui.</div>`;
+        return;
+    }
+
+    const minF = nla.sequence_start;
+    const span = Math.max(1, nla.sequence_end - minF + 1);
+    view.innerHTML = strips.map((s, idx) => {
+        const leftPct = Math.max(0, ((s.frame_start - minF) / span) * 100);
+        const widthPct = Math.max(6, ((s.frame_end - s.frame_start + 1) / span) * 100);
+        const midFrame = Math.round((s.frame_start + s.frame_end) / 2);
+        const blendTxt = s.blend_in > 0 ? ` • blend ${s.blend_in}f` : '';
+        return `
+            <div class="nla-track-row">
+                <span class="pill" style="min-width:26px; text-align:center;">#${idx + 1}</span>
+                <div class="nla-track-lane">
+                    <div class="nla-strip-bar"
+                         style="left:${leftPct.toFixed(1)}%; width:${Math.min(100 - leftPct, widthPct).toFixed(1)}%;"
+                         title="${escapeHtml(s.action)} | f${s.frame_start}..${s.frame_end}${blendTxt} — Clique para ir ao início"
+                         onclick="irParaFrame(${s.frame_start})">
+                        ${escapeHtml(s.action)} (f${s.frame_start}..${s.frame_end}${blendTxt})
+                    </div>
+                </div>
+                <button class="sm" title="Ir para o meio desta animação (frame ${midFrame})" onclick="irParaFrame(${midFrame})">f${midFrame}</button>
+            </div>`;
+    }).join('');
+}
+
+function renderizarFilaNLA() {
+    const box = document.getElementById('nla-queue-list');
+    document.getElementById('nla-queue-count').textContent = nlaQueue.length;
+    if (!nlaQueue.length) {
+        box.innerHTML = '<div class="preview-placeholder">Adicione 2 ou mais animações acima (ou clique em <strong>+NLA</strong> na aba Cena) para encadear com transição suave.</div>';
+        return;
+    }
+    box.innerHTML = nlaQueue.map((it, i) => `
+        <div class="nla-queue-item">
+            <div style="min-width:160px; flex:1;">
+                <strong>${i + 1}. ${escapeHtml(it.action)}</strong>
+            </div>
+            <div class="nla-mini-inputs">
+                <label>Rep:<input type="number" min="0.25" step="0.5" value="${it.repeat}" onchange="editarItemFilaNLA(${i}, 'repeat', this.value)"></label>
+                <label>Vel:<input type="number" min="0.2" max="5" step="0.1" value="${it.speed}" onchange="editarItemFilaNLA(${i}, 'speed', this.value)"></label>
+                <label>Blend:<input type="number" min="0" max="60" step="1" value="${it.blend}" onchange="editarItemFilaNLA(${i}, 'blend', this.value)"></label>
+            </div>
+            <div class="obj-actions">
+                <button class="sm" title="Subir" onclick="moverFilaNLA(${i}, -1)" ${i === 0 ? 'disabled' : ''}>▲</button>
+                <button class="sm" title="Descer" onclick="moverFilaNLA(${i}, 1)" ${i === nlaQueue.length - 1 ? 'disabled' : ''}>▼</button>
+                <button class="sm danger" title="Remover da fila" onclick="removerFilaNLA(${i})">✕</button>
+            </div>
+        </div>`).join('');
+}
+
+function enfileirarAnimacaoNLA(actionName) {
+    if (!actionName) return;
+    nlaQueue.push({ action: actionName, repeat: 1, speed: 1, blend: 8 });
+    renderizarFilaNLA();
+    registrarLog(`🎞️ "${actionName}" adicionada à fila NLA (${nlaQueue.length} na fila).`);
+}
+
+function adicionarFilaNLA() {
+    const action = document.getElementById('nla-action-select').value;
+    if (!action) {
+        mostrarErro('Selecione uma animação válida para adicionar à fila NLA.');
+        return;
+    }
+    const repeat = parseFloat(document.getElementById('nla-add-repeat').value || '1');
+    const speed = parseFloat(document.getElementById('nla-add-speed').value || '1');
+    const blend = parseFloat(document.getElementById('nla-add-blend').value || '8');
+    nlaQueue.push({ action, repeat, speed, blend });
+    renderizarFilaNLA();
+    registrarLog(`🎞️ "${action}" adicionada à fila NLA (Rep=${repeat}, Vel=${speed}x, Blend=${blend}f).`);
+}
+
+function editarItemFilaNLA(idx, campo, val) {
+    if (!nlaQueue[idx]) return;
+    const num = parseFloat(val);
+    if (!Number.isNaN(num)) nlaQueue[idx][campo] = num;
+}
+
+function moverFilaNLA(idx, dir) {
+    const dest = idx + dir;
+    if (dest < 0 || dest >= nlaQueue.length) return;
+    const tmp = nlaQueue[idx];
+    nlaQueue[idx] = nlaQueue[dest];
+    nlaQueue[dest] = tmp;
+    renderizarFilaNLA();
+}
+
+function removerFilaNLA(idx) {
+    nlaQueue.splice(idx, 1);
+    renderizarFilaNLA();
+}
+
+function pedirLimparFilaLocalNLA() {
+    if (!nlaQueue.length) {
+        registrarLog('A fila local NLA já está vazia.');
+        return;
+    }
+    pedirConfirmacao(`Tem certeza que deseja limpar os ${nlaQueue.length} itens da fila local NLA? (Não apaga nada no Blender.)`, () => {
+        nlaQueue = [];
+        renderizarFilaNLA();
+        registrarLog('🧹 Fila local NLA limpa (o Blender não foi alterado).');
+    });
+}
+
+function carregarFilaDoBlenderNLA() {
+    const strips = (lastState && lastState.nla && lastState.nla.strips) ? lastState.nla.strips : [];
+    if (!strips.length) {
+        mostrarErro('Não há faixas NLA no objeto atual do Blender para carregar.');
+        return;
+    }
+    nlaQueue = strips.map(s => ({
+        action: s.action,
+        repeat: s.repeat || 1,
+        speed: s.speed || 1,
+        blend: s.blend_in || 0,
+    }));
+    renderizarFilaNLA();
+    registrarLog(`📥 ${nlaQueue.length} animações carregadas do NLA atual do Blender.`);
+}
+
+async function aplicarSequenciaNLA() {
+    if (!nlaQueue.length) {
+        mostrarErro('A fila está vazia. Adicione pelo menos 1 animação antes de aplicar.');
+        return;
+    }
+    const target = document.getElementById('nla-target-select').value;
+    const start_frame = parseInt(document.getElementById('nla-start-frame').value || '1', 10);
+    const fit_timeline = document.getElementById('nla-fit-timeline').checked;
+    registrarLog(`🎬 Aplicando sequência NLA com ${nlaQueue.length} animações...`);
+    const { data } = await apiJson('/api/scene/nla/build', {
+        method: 'POST',
+        body: JSON.stringify({ target, start_frame, fit_timeline, jump_start: true, items: nlaQueue }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎞️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function alternarUsoNLA() {
+    const target = document.getElementById('nla-target-select').value;
+    const { data } = await apiJson('/api/scene/nla/toggle', {
+        method: 'POST',
+        body: JSON.stringify({ target }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `⚡ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+}
+
+function pedirLimparNLA() {
+    const target = document.getElementById('nla-target-select').value || (lastState && lastState.nla && lastState.nla.target_object) || 'objeto atual';
+    pedirConfirmacao(`Tem certeza que deseja APAGAR todas as faixas NLA de "${target}"? (As animações originais continuam salvas.)`, async () => {
+        const { data } = await apiJson('/api/scene/nla/clear', {
+            method: 'POST',
+            body: JSON.stringify({ target: document.getElementById('nla-target-select').value, confirm: true, reset_timeline: true }),
+        });
+        const res = extrairMensagem(data);
+        if (res.ok && nlaQueue.length) {
+            nlaQueue = [];
+            renderizarFilaNLA();
+        }
+        registrarLog(res.ok ? `🗑️ ${res.text}` : res.text, data, !res.ok);
+        if (data.state) atualizarBarraEstado(data.state);
+        if (res.ok) await autoFotoSeAtivo();
+    });
+}
+
+// =========================================================================
+// MÓDULO 2: RIG & BONES (v6)
+// =========================================================================
+
+let rigCatFilter = 'ALL';
+let lastSelectedBoneName = null;
+let _lastBoneListSig = '';
+let _lastBoneTfSig = '';
+
+function filtrarCatOsso(cat, btn) {
+    rigCatFilter = cat;
+    document.querySelectorAll('#rig-cat-filters button').forEach(b => b.classList.remove('primary'));
+    if (btn) btn.classList.add('primary');
+    _lastBoneListSig = '';
+    renderizarListaOssos();
+}
+
+function renderizarPainelRig() {
+    const rig = lastState ? lastState.rig : null;
+    const lbl = document.getElementById('rig-status-label');
+    const xrayBtn = document.getElementById('btn-rig-xray');
+    const restBtn = document.getElementById('btn-rig-rest');
+    if (!lbl) return;
+
+    if (!rig || !rig.has_rig) {
+        lbl.textContent = 'Nenhuma Armação (Armature) encontrada na cena';
+        xrayBtn.textContent = '👁️ Ossos na Frente (Raio-X): -';
+        restBtn.textContent = '🧍 Posição: -';
+    } else {
+        lbl.textContent = `${rig.armature} • ${rig.bone_count} ossos • Modo: ${rig.mode}`;
+        xrayBtn.textContent = rig.show_in_front ? '👁️ Ossos na Frente: LIGADO' : '👁️ Ossos na Frente: DESLIGADO';
+        restBtn.textContent = rig.pose_position === 'REST' ? '🧍 Posição: REST (Descanso)' : '🧍 Posição: POSE (Animada)';
+    }
+
+    renderizarListaOssos();
+    preencherCamposOsso(rig ? rig.active_bone_info : null, false);
+}
+
+function renderizarListaOssos() {
+    const box = document.getElementById('rig-bone-list');
+    const countLbl = document.getElementById('rig-bone-count');
+    if (!box) return;
+    const rig = lastState ? lastState.rig : null;
+    const bones = (rig && rig.bones) ? rig.bones : [];
+    const q = (document.getElementById('rig-bone-filter').value || '').trim().toLowerCase();
+
+    const filtrados = bones.filter(b => {
+        // Quando há texto digitado na busca, pesquisa em TODOS os ossos (ignora o filtro de região)
+        if (!q && rigCatFilter !== 'ALL') {
+            if (rigCatFilter === 'Mãos') {
+                if (!['Mãos', 'Mão Esq', 'Mão Dir'].includes(b.category)) return false;
+            } else if (b.category !== rigCatFilter) {
+                return false;
+            }
+        }
+        if (q && !(b.name.toLowerCase().includes(q) || (b.category || '').toLowerCase().includes(q))) return false;
+        return true;
+    });
+
+    countLbl.textContent = `${filtrados.length} de ${bones.length} ossos`;
+    const sig = JSON.stringify([blenderConnected, rig ? rig.armature : null, rigCatFilter, q, filtrados.map(b => [b.name, b.active, b.rotation_deg])]);
+    if (sig === _lastBoneListSig) return;
+    _lastBoneListSig = sig;
+
+    if (!rig || !rig.has_rig) {
+        box.innerHTML = '<div class="preview-placeholder">Importe um personagem com Armação (ex: sapo ou robô) para ver os ossos aqui.</div>';
+        return;
+    }
+    if (!filtrados.length) {
+        box.innerHTML = '<div class="preview-placeholder">Nenhum osso encontrado neste filtro.</div>';
+        return;
+    }
+
+    box.innerHTML = filtrados.map(b => {
+        const nJson = JSON.stringify(b.name);
+        const r = b.rotation_deg || [0, 0, 0];
+        return `
+            <div class="obj-item ${b.active ? 'active' : ''}">
+                <div class="obj-main" onclick='selecionarOsso(${nJson})'>
+                    <span class="obj-name">${b.active ? '▶ ' : ''}${escapeHtml(b.name)}</span>
+                    <span class="pill">${escapeHtml(b.category)}</span>
+                    <span class="subhint">${r[0]}°, ${r[1]}°, ${r[2]}°</span>
+                </div>
+                <button class="sm ${b.active ? 'green' : ''}" onclick='selecionarOsso(${nJson})'>${b.active ? 'Ativo' : 'Posar'}</button>
+            </div>`;
+    }).join('');
+}
+
+function preencherCamposOsso(info, force = false) {
+    const lbl = document.getElementById('rig-active-bone-label');
+    if (!lbl) return;
+    if (!info) {
+        lbl.textContent = 'Nenhum osso selecionado';
+        if (lastSelectedBoneName !== null || _lastBoneTfSig !== 'NONE') {
+            lastSelectedBoneName = null;
+            _lastBoneTfSig = 'NONE';
+            ['bone-rot-x','bone-rot-y','bone-rot-z','bone-loc-x','bone-loc-y','bone-loc-z','bone-scl-x','bone-scl-y','bone-scl-z']
+                .forEach(id => { document.getElementById(id).value = ''; });
+        }
+        return;
+    }
+    lbl.textContent = `${info.name} (${info.category} • ${info.rotation_mode}${info.parent ? ' • pai: ' + info.parent : ''})`;
+    const sig = JSON.stringify([info.name, info.rotation_deg, info.location, info.scale]);
+    if (!force && sig === _lastBoneTfSig) return;
+    const editing = document.activeElement && document.activeElement.id && document.activeElement.id.startsWith('bone-');
+    if (editing && !force && lastSelectedBoneName === info.name) return;
+
+    _lastBoneTfSig = sig;
+    lastSelectedBoneName = info.name;
+    document.getElementById('bone-rot-x').value = info.rotation_deg[0];
+    document.getElementById('bone-rot-y').value = info.rotation_deg[1];
+    document.getElementById('bone-rot-z').value = info.rotation_deg[2];
+    document.getElementById('bone-loc-x').value = info.location[0];
+    document.getElementById('bone-loc-y').value = info.location[1];
+    document.getElementById('bone-loc-z').value = info.location[2];
+    document.getElementById('bone-scl-x').value = info.scale[0];
+    document.getElementById('bone-scl-y').value = info.scale[1];
+    document.getElementById('bone-scl-z').value = info.scale[2];
+}
+
+async function mudarModoRig(mode) {
+    const { data } = await apiJson('/api/scene/rig/mode', {
+        method: 'POST',
+        body: JSON.stringify({ mode }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🦴 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function alternarRaioXRig() {
+    const { data } = await apiJson('/api/scene/rig/xray', {
+        method: 'POST',
+        body: JSON.stringify({}),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `👁️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function alternarPoseRestRig() {
+    const cur = (lastState && lastState.rig) ? lastState.rig.pose_position : 'POSE';
+    const nextPos = cur === 'REST' ? 'POSE' : 'REST';
+    const { data } = await apiJson('/api/scene/rig/xray', {
+        method: 'POST',
+        body: JSON.stringify({ pose_position: nextPos }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🧍 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function selecionarOsso(boneName) {
+    const { data } = await apiJson('/api/scene/rig/bone/select', {
+        method: 'POST',
+        body: JSON.stringify({ bone: boneName }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🦴 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) {
+        atualizarBarraEstado(data.state);
+        preencherCamposOsso(data.bone || (data.state.rig && data.state.rig.active_bone_info), true);
+    }
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function girarOssoDelta(dx, dy, dz) {
+    if (!lastSelectedBoneName) {
+        mostrarErro('Selecione um osso na lista à esquerda antes de girar.');
+        return;
+    }
+    const { data } = await apiJson('/api/scene/rig/bone/transform', {
+        method: 'POST',
+        body: JSON.stringify({ bone: lastSelectedBoneName, delta_rot_deg: [dx, dy, dz] }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🦴 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) {
+        atualizarBarraEstado(data.state);
+        preencherCamposOsso(data.bone, true);
+    }
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function aplicarTransformOsso() {
+    if (!lastSelectedBoneName) {
+        mostrarErro('Selecione um osso na lista à esquerda antes de aplicar números.');
+        return;
+    }
+    const payload = {
+        bone: lastSelectedBoneName,
+        rotation_deg: [
+            parseFloat(document.getElementById('bone-rot-x').value || '0'),
+            parseFloat(document.getElementById('bone-rot-y').value || '0'),
+            parseFloat(document.getElementById('bone-rot-z').value || '0'),
+        ],
+        location: [
+            parseFloat(document.getElementById('bone-loc-x').value || '0'),
+            parseFloat(document.getElementById('bone-loc-y').value || '0'),
+            parseFloat(document.getElementById('bone-loc-z').value || '0'),
+        ],
+        scale: [
+            parseFloat(document.getElementById('bone-scl-x').value || '1'),
+            parseFloat(document.getElementById('bone-scl-y').value || '1'),
+            parseFloat(document.getElementById('bone-scl-z').value || '1'),
+        ],
+    };
+    const { data } = await apiJson('/api/scene/rig/bone/transform', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🦴 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) {
+        atualizarBarraEstado(data.state);
+        preencherCamposOsso(data.bone, true);
+    }
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+function resetarOssoAtual() {
+    if (!lastSelectedBoneName) {
+        mostrarErro('Selecione um osso na lista à esquerda primeiro.');
+        return;
+    }
+    const alvoOsso = lastSelectedBoneName;
+    pedirConfirmacao(`Tem certeza que deseja resetar o osso "${alvoOsso}" para a posição neutra (0°, 0°, 0°)?`, async () => {
+        const { data } = await apiJson('/api/scene/rig/bone/reset', {
+            method: 'POST',
+            body: JSON.stringify({ bone: alvoOsso }),
+        });
+        const res = extrairMensagem(data);
+        registrarLog(res.ok ? `🎯 ${res.text}` : res.text, data, !res.ok);
+        if (data.state) {
+            atualizarBarraEstado(data.state);
+            preencherCamposOsso(data.bone, true);
+        }
+        if (res.ok) await autoFotoSeAtivo();
+    });
+}
+
+function pedirResetPoseCompleta() {
+    const armName = (lastState && lastState.rig && lastState.rig.armature) || 'Armação atual';
+    pedirConfirmacao(`Tem certeza que deseja ZERAR a pose completa de todos os ossos de "${armName}"?`, async () => {
+        const { data } = await apiJson('/api/scene/rig/pose/reset_all', {
+            method: 'POST',
+            body: JSON.stringify({ confirm: true }),
+        });
+        const res = extrairMensagem(data);
+        registrarLog(res.ok ? `🔄 ${res.text}` : res.text, data, !res.ok);
+        if (data.state) atualizarBarraEstado(data.state);
+        if (res.ok) await autoFotoSeAtivo();
+    });
+}
+
+async function gravarKeyframeOsso(scope = 'bone') {
+    const frame = parseInt(document.getElementById('frame-input').value || (lastState ? lastState.frame_current : 1), 10);
+    const { data } = await apiJson('/api/scene/rig/pose/keyframe', {
+        method: 'POST',
+        body: JSON.stringify({ scope, bone: lastSelectedBoneName || '', frame }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🔑 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+// =========================================================================
+// MÓDULO 3: MATERIAL & TEXTURA AVANÇADO (v7)
+// =========================================================================
+
+let _lastMatListSig = '';
+let _lastMatActiveSig = '';
+
+document.getElementById('pbr-base-color').addEventListener('input', e => {
+    document.getElementById('pbr-base-hex').value = e.target.value;
+});
+document.getElementById('pbr-em-color').addEventListener('input', e => {
+    document.getElementById('pbr-em-hex').value = e.target.value;
+});
+
+function renderizarPainelMateriais() {
+    const matData = lastState ? lastState.materials : null;
+    const targetLbl = document.getElementById('mat-target-label');
+    if (!targetLbl) return;
+
+    if (!matData) {
+        targetLbl.textContent = 'Objeto: (conecte o Blender)';
+        return;
+    }
+
+    targetLbl.textContent = matData.target_object
+        ? `Objeto selecionado: ${matData.target_object}${matData.can_have_material ? '' : ' (selecione uma Malha)'}`
+        : 'Nenhum objeto selecionado';
+
+    // Destaca o modo de sombreamento atual
+    document.querySelectorAll('#mat-shading-bar button[data-sh]').forEach(b => {
+        b.classList.toggle('primary', b.dataset.sh === matData.viewport_shading);
+    });
+
+    // Atualiza formulário PBR com o material ativo (sem sobrescrever enquanto edita)
+    const activeMat = matData.active_material;
+    const actLbl = document.getElementById('mat-active-name');
+    const texBox = document.getElementById('mat-connected-textures');
+    const actSig = JSON.stringify([matData.target_object, activeMat || null]);
+    if (actSig !== _lastMatActiveSig) {
+        _lastMatActiveSig = actSig;
+        if (!activeMat) {
+            actLbl.textContent = matData.can_have_material ? '(Sem material — aplicar criará automaticamente)' : 'Selecione uma Malha';
+            texBox.innerHTML = 'Nenhuma textura conectada.';
+        } else {
+            actLbl.textContent = `Editando: ${activeMat.name}`;
+            const editingPbr = document.activeElement && document.activeElement.id && document.activeElement.id.startsWith('pbr-');
+            if (!editingPbr) {
+                document.getElementById('pbr-base-color').value = activeMat.base_color || '#cccccc';
+                document.getElementById('pbr-base-hex').value = activeMat.base_color || '#cccccc';
+                document.getElementById('pbr-metallic').value = activeMat.metallic ?? 0;
+                document.getElementById('pbr-metallic-rng').value = activeMat.metallic ?? 0;
+                document.getElementById('pbr-roughness').value = activeMat.roughness ?? 0.5;
+                document.getElementById('pbr-roughness-rng').value = activeMat.roughness ?? 0.5;
+                document.getElementById('pbr-trans').value = activeMat.transmission ?? 0;
+                document.getElementById('pbr-trans-rng').value = activeMat.transmission ?? 0;
+                document.getElementById('pbr-coat').value = activeMat.coat ?? 0;
+                document.getElementById('pbr-coat-rng').value = activeMat.coat ?? 0;
+                document.getElementById('pbr-alpha').value = activeMat.alpha ?? 1;
+                document.getElementById('pbr-alpha-rng').value = activeMat.alpha ?? 1;
+                document.getElementById('pbr-em-color').value = activeMat.emission_color || '#000000';
+                document.getElementById('pbr-em-hex').value = activeMat.emission_color || '#000000';
+                document.getElementById('pbr-em-strength').value = activeMat.emission_strength ?? 0;
+                document.getElementById('pbr-em-strength-rng').value = Math.min(20, activeMat.emission_strength ?? 0);
+            }
+
+            const texEntries = Object.entries(activeMat.textures || {});
+            if (!texEntries.length) {
+                texBox.innerHTML = 'Nenhuma textura de imagem conectada neste material.';
+            } else {
+                const nomesPT = { base_color: 'Cor Base', normal: 'Normal Map', roughness: 'Rugosidade', metallic: 'Metálico', emission: 'Emissão' };
+                texBox.innerHTML = '<div style="margin-bottom:4px;color:#fff;font-weight:600;">Texturas conectadas:</div>' +
+                    texEntries.map(([ch, info]) => `
+                        <div class="obj-item" style="padding:4px 8px;">
+                            <span><strong>${escapeHtml(nomesPT[ch] || ch)}:</strong> ${escapeHtml(info.name)}</span>
+                            <button class="sm danger" onclick="removerTexturaCanal('${escapeHtml(ch)}')">Desconectar</button>
+                        </div>`).join('');
+            }
+        }
+    }
+
+    // Lista todos os materiais do projeto
+    const mats = matData.all_materials || [];
+    document.getElementById('mat-count-label').textContent = `${mats.length} materiais`;
+    const listSig = JSON.stringify([activeMat ? activeMat.name : null, mats.map(m => [m.name, m.base_color, m.metallic, m.roughness, Object.keys(m.textures || {}).length])]);
+    if (listSig === _lastMatListSig) return;
+    _lastMatListSig = listSig;
+
+    const listBox = document.getElementById('mat-list');
+    if (!mats.length) {
+        listBox.innerHTML = '<div class="preview-placeholder">Nenhum material no projeto ainda.</div>';
+        return;
+    }
+    listBox.innerHTML = mats.map(m => {
+        const isAct = activeMat && activeMat.name === m.name;
+        const nJson = JSON.stringify(m.name);
+        const texCount = Object.keys(m.textures || {}).length;
+        return `
+            <div class="obj-item ${isAct ? 'active' : ''}">
+                <div class="obj-main" onclick='aplicarMaterialExistente(${nJson})'>
+                    <span class="color-dot" style="background:${escapeHtml(m.base_color)};"></span>
+                    <span class="obj-name">${isAct ? '▶ ' : ''}${escapeHtml(m.name)}</span>
+                    <span class="pill">M:${m.metallic} R:${m.roughness}</span>
+                    ${texCount ? `<span class="pill vis-pill">${texCount} tex</span>` : ''}
+                </div>
+                <div class="obj-actions">
+                    <button class="sm ${isAct ? 'green' : 'primary'}" onclick='aplicarMaterialExistente(${nJson})'>${isAct ? 'Ativo' : 'Usar'}</button>
+                    <button class="sm danger" title="Excluir material (pede confirmação)" onclick='pedirExcluirMaterial(${nJson})'>🗑️</button>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+async function mudarShadingViewport(shading) {
+    const { data } = await apiJson('/api/scene/material/shading', {
+        method: 'POST',
+        body: JSON.stringify({ shading }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `👁️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function aplicarPresetMaterial(preset) {
+    const auto_preview = document.getElementById('chk-mat-autopreview').checked;
+    const { data } = await apiJson('/api/scene/material/preset', {
+        method: 'POST',
+        body: JSON.stringify({ preset, auto_preview }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `✨ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function aplicarMaterialPBR() {
+    const payload = {
+        base_color: document.getElementById('pbr-base-hex').value.trim() || document.getElementById('pbr-base-color').value,
+        metallic: parseFloat(document.getElementById('pbr-metallic').value || '0'),
+        roughness: parseFloat(document.getElementById('pbr-roughness').value || '0.5'),
+        transmission: parseFloat(document.getElementById('pbr-trans').value || '0'),
+        coat: parseFloat(document.getElementById('pbr-coat').value || '0'),
+        alpha: parseFloat(document.getElementById('pbr-alpha').value || '1'),
+        emission_color: document.getElementById('pbr-em-hex').value.trim() || document.getElementById('pbr-em-color').value,
+        emission_strength: parseFloat(document.getElementById('pbr-em-strength').value || '0'),
+        auto_preview: document.getElementById('chk-mat-autopreview').checked,
+    };
+    const { data } = await apiJson('/api/scene/material/update', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎨 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function aplicarTexturaImagem() {
+    const channel = document.getElementById('mat-tex-channel').value;
+    const filepath = document.getElementById('mat-tex-path').value.trim();
+    const auto_preview = document.getElementById('chk-mat-autopreview').checked;
+    const { data } = await apiJson('/api/scene/material/texture', {
+        method: 'POST',
+        body: JSON.stringify({ channel, filepath, auto_preview }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🖼️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function removerTexturaCanal(channel) {
+    const { data } = await apiJson('/api/scene/material/texture', {
+        method: 'POST',
+        body: JSON.stringify({ channel, remove: true }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🖼️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function criarNovoMaterial() {
+    const input = document.getElementById('mat-new-name');
+    const name = input.value.trim() || 'NovoMaterial';
+    const { data } = await apiJson('/api/scene/material/assign', {
+        method: 'POST',
+        body: JSON.stringify({ create_new: true, name }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎨 ${res.text}` : res.text, data, !res.ok);
+    if (res.ok) input.value = '';
+    if (data.state) atualizarBarraEstado(data.state);
+}
+
+async function aplicarMaterialExistente(matName) {
+    const { data } = await apiJson('/api/scene/material/assign', {
+        method: 'POST',
+        body: JSON.stringify({ material: matName }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎨 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+function pedirExcluirMaterial(matName) {
+    pedirConfirmacao(`Tem certeza que deseja EXCLUIR permanentemente o material "${matName}" do projeto?`, async () => {
+        const { data } = await apiJson('/api/scene/material/delete', {
+            method: 'POST',
+            body: JSON.stringify({ material: matName, confirm: true }),
+        });
+        const res = extrairMensagem(data);
+        registrarLog(res.ok ? `🗑️ ${res.text}` : res.text, data, !res.ok);
+        if (data.state) atualizarBarraEstado(data.state);
+        if (res.ok) await autoFotoSeAtivo();
+    });
+}
+
+// =========================================================================
+// MÓDULO 4: CATÁLOGO UNIVERSAL (v8)
+// =========================================================================
+
+let _catCurrentOp = null;
+let _catCurrentParams = [];
+let _lastActiveModsSig = '';
+
+function trocarSubCat(subId, btn) {
+    document.querySelectorAll('.cat-subpanel').forEach(p => { p.style.display = 'none'; });
+    document.querySelectorAll('#cat-subtabs button').forEach(b => b.classList.remove('primary'));
+    document.getElementById(subId).style.display = 'block';
+    if (btn) btn.classList.add('primary');
+    if (subId === 'cat-ops' && !document.getElementById('cat-ops-list').dataset.loaded) buscarOperadoresCatalogo();
+    if (subId === 'cat-mods' && !document.getElementById('cat-mods-list').dataset.loaded) buscarModificadoresCatalogo();
+    if (subId === 'cat-keys' && !document.getElementById('cat-keys-list').dataset.loaded) buscarAtalhosCatalogo();
+}
+
+async function buscarOperadoresCatalogo() {
+    const q = document.getElementById('cat-op-query').value.trim();
+    const mod = document.getElementById('cat-op-module').value;
+    const box = document.getElementById('cat-ops-list');
+    box.innerHTML = '<div class="preview-placeholder">Consultando operadores do Blender 5.1.2...</div>';
+    const { ok, data } = await apiJson(`/api/catalog/ops?q=${encodeURIComponent(q)}&module=${encodeURIComponent(mod)}&limit=60`);
+    if (!ok || !data.ops) {
+        const res = extrairMensagem(data);
+        box.innerHTML = `<div class="preview-placeholder" style="color:var(--red);">${escapeHtml(res.text)}</div>`;
+        return;
+    }
+    box.dataset.loaded = '1';
+    document.getElementById('cat-stats-label').textContent = `${data.total_catalog_ops} operadores • ${(data.modules || []).length} módulos`;
+    document.getElementById('cat-ops-count').textContent = `Exibindo ${data.count} de ${data.total_catalog_ops}`;
+
+    const modSel = document.getElementById('cat-op-module');
+    if (modSel && modSel.options.length <= 1 && data.modules) {
+        modSel.innerHTML = '<option value="">Todos módulos (' + data.modules.length + ')</option>' +
+            data.modules.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    }
+
+    if (!data.ops.length) {
+        box.innerHTML = '<div class="preview-placeholder">Nenhum operador encontrado para essa busca.</div>';
+        return;
+    }
+    box.innerHTML = data.ops.map(op => {
+        const idJ = JSON.stringify(op.id);
+        const nmJ = JSON.stringify(op.name);
+        return `
+            <div class="obj-item">
+                <div style="min-width:0; flex:1;">
+                    <div>
+                        <strong style="color:#fff;">${escapeHtml(op.name)}</strong>
+                        ${op.shortcut ? `<span class="shortcut">${escapeHtml(op.shortcut)}</span>` : ''}
+                        <span class="op-id" style="font-size:11px; margin-left:6px;">${escapeHtml(op.id)}</span>
+                    </div>
+                    <div class="subhint" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(op.description)}">${escapeHtml(op.description || 'Operador interno do Blender')}</div>
+                </div>
+                <div class="obj-actions">
+                    <button class="sm cyan" onclick='abrirParametrosOperador(${idJ}, ${nmJ})'>🎛️ Parâmetros</button>
+                    <button class="sm primary" onclick='executarOperadorCatalogo(${idJ}, ${nmJ}, {})'>▶ Executar</button>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+async function abrirParametrosOperador(opId, opName) {
+    _catCurrentOp = { id: opId, name: opName };
+    document.getElementById('cat-param-op-id').textContent = opId;
+    const formBox = document.getElementById('cat-param-form');
+    formBox.innerHTML = '<div class="preview-placeholder">Lendo parâmetros reais do operador...</div>';
+    const { ok, data } = await apiJson(`/api/catalog/op_params?op=${encodeURIComponent(opId)}`);
+    if (!ok || !data.ok) {
+        formBox.innerHTML = `<div class="preview-placeholder" style="color:var(--red);">${escapeHtml(extrairMensagem(data).text)}</div>`;
+        return;
+    }
+    _catCurrentParams = data.params || [];
+    if (!_catCurrentParams.length) {
+        formBox.innerHTML = `
+            <div style="margin-bottom:10px; color:var(--muted);">O operador <strong>${escapeHtml(opName)}</strong> (<code>${escapeHtml(opId)}</code>) não precisa de parâmetros extras.</div>
+            <button class="primary" onclick='executarOperadorCatalogo(${JSON.stringify(opId)}, ${JSON.stringify(opName)}, {})'>▶ Executar Agora</button>`;
+        return;
+    }
+
+    const fields = _catCurrentParams.map(p => {
+        const fid = 'cat-p-' + p.id;
+        let ctrl = '';
+        if (p.type === 'BOOLEAN') {
+            ctrl = `<label class="inline-check"><input type="checkbox" id="${escapeHtml(fid)}" ${p.default ? 'checked' : ''}> Ativado</label>`;
+        } else if (p.type === 'ENUM' && p.items && p.items.length) {
+            ctrl = `<select id="${escapeHtml(fid)}">${p.items.map(it => `<option value="${escapeHtml(it.id)}" ${it.id === p.default ? 'selected' : ''}>${escapeHtml(it.name)} (${escapeHtml(it.id)})</option>`).join('')}</select>`;
+        } else if (p.type === 'INT' || p.type === 'FLOAT') {
+            ctrl = `<input type="number" step="${p.type === 'INT' ? '1' : '0.05'}" id="${escapeHtml(fid)}" value="${escapeHtml(p.default)}">`;
+        } else {
+            ctrl = `<input type="text" id="${escapeHtml(fid)}" value="${escapeHtml(p.default)}">`;
+        }
+        return `
+            <div class="input-row" style="margin-bottom:6px;">
+                <label style="min-width:140px; color:#ccc;" title="${escapeHtml(p.description)}">${escapeHtml(p.name)} <span class="subhint">(${escapeHtml(p.id)})</span></label>
+                ${ctrl}
+            </div>`;
+    }).join('');
+
+    formBox.innerHTML = `
+        <div style="margin-bottom:8px; color:#fff;"><strong>${escapeHtml(opName)}</strong> <span class="op-id">${escapeHtml(opId)}</span></div>
+        <div style="max-height:310px; overflow:auto; padding-right:4px;">${fields}</div>
+        <div class="input-row" style="margin-top:10px; margin-bottom:0;">
+            <button class="primary" onclick="executarFormularioOperador()">▶ Executar com estes Parâmetros</button>
+        </div>`;
+}
+
+async function executarFormularioOperador() {
+    if (!_catCurrentOp) return;
+    const props = {};
+    for (const p of _catCurrentParams) {
+        const el = document.getElementById('cat-p-' + p.id);
+        if (!el) continue;
+        if (p.type === 'BOOLEAN') props[p.id] = Boolean(el.checked);
+        else if (p.type === 'INT') { const n = parseInt(el.value, 10); if (!Number.isNaN(n)) props[p.id] = n; }
+        else if (p.type === 'FLOAT') { const n = parseFloat(el.value); if (!Number.isNaN(n)) props[p.id] = n; }
+        else props[p.id] = el.value;
+    }
+    await executarOperadorCatalogo(_catCurrentOp.id, _catCurrentOp.name, props);
+}
+
+async function executarOperadorCatalogo(opId, opName, props) {
+    const run = async () => {
+        const { data } = await apiJson('/api/blender/op', {
+            method: 'POST',
+            body: JSON.stringify({ op: opId, ctx: 'EXEC_DEFAULT', props: props || {}, focus_window: false }),
+        });
+        const res = extrairMensagem(data);
+        registrarLog(res.ok ? `⚡ ${res.text}` : res.text, data, !res.ok);
+        if (data.state) atualizarBarraEstado(data.state);
+        if (res.ok) await autoFotoSeAtivo();
+    };
+    if (DESTRUCTIVE_OPS.has(opId) || opId.includes('delete') || opId.includes('remove') || opId.includes('purge')) {
+        pedirConfirmacao(`O operador "${opName}" (${opId}) pode remover ou descartar dados. Deseja executar?`, run);
+    } else {
+        await run();
+    }
+}
+
+async function buscarModificadoresCatalogo() {
+    const q = document.getElementById('cat-mod-query').value.trim();
+    const box = document.getElementById('cat-mods-list');
+    const { ok, data } = await apiJson(`/api/catalog/modifiers?q=${encodeURIComponent(q)}`);
+    if (!ok || !data.modifiers) {
+        box.innerHTML = `<div class="preview-placeholder" style="color:var(--red);">${escapeHtml(extrairMensagem(data).text)}</div>`;
+        return;
+    }
+    box.dataset.loaded = '1';
+    document.getElementById('cat-mods-count').textContent = `${data.count} de ${data.total} modificadores`;
+    if (!data.modifiers.length) {
+        box.innerHTML = '<div class="preview-placeholder">Nenhum modificador encontrado.</div>';
+        return;
+    }
+    box.innerHTML = data.modifiers.map(m => `
+        <div class="obj-item">
+            <div style="min-width:0; flex:1;">
+                <strong style="color:#fff;">${escapeHtml(m.name)}</strong>
+                <span class="pill">${escapeHtml(m.type)}</span>
+                <div class="subhint" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(m.description)}">${escapeHtml(m.description)}</div>
+            </div>
+            <button class="sm primary" onclick='adicionarModificadorCatalogo(${JSON.stringify(m.type)})'>➕ Adicionar</button>
+        </div>`).join('');
+}
+
+async function adicionarModificadorCatalogo(modType) {
+    const { data } = await apiJson('/api/catalog/modifier/add', {
+        method: 'POST',
+        body: JSON.stringify({ type: modType }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🧩 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+function renderizarPilhaModificadores() {
+    const box = document.getElementById('cat-active-mods-list');
+    const countLbl = document.getElementById('cat-active-mods-count');
+    if (!box) return;
+    const mods = (lastState && lastState.active_modifiers) ? lastState.active_modifiers : [];
+    const objName = lastState ? lastState.active_object : null;
+    countLbl.textContent = objName ? `${mods.length} em ${objName}` : 'Nenhum objeto';
+
+    const sig = JSON.stringify([objName, mods]);
+    if (sig === _lastActiveModsSig) return;
+    _lastActiveModsSig = sig;
+
+    if (!objName) {
+        box.innerHTML = '<div class="preview-placeholder">Selecione um objeto para ver a pilha de modificadores dele.</div>';
+        return;
+    }
+    if (!mods.length) {
+        box.innerHTML = `<div class="preview-placeholder">O objeto <strong>${escapeHtml(objName)}</strong> ainda não possui modificadores.</div>`;
+        return;
+    }
+    box.innerHTML = mods.map(m => {
+        const nJ = JSON.stringify(m.name);
+        return `
+            <div class="obj-item">
+                <div style="min-width:0; flex:1;">
+                    <strong style="color:#fff;">${escapeHtml(m.name)}</strong>
+                    <span class="pill">${escapeHtml(m.type)}</span>
+                    <span class="pill ${m.show_viewport ? 'vis-pill' : 'hidden-pill'}">${m.show_viewport ? 'Visível' : 'Desligado'}</span>
+                </div>
+                <div class="obj-actions">
+                    <button class="sm" title="Ligar/Desligar na viewport" onclick='gerenciarModificador("toggle", ${nJ}, false)'>${m.show_viewport ? '👁️' : '🙈'}</button>
+                    <button class="sm cyan" title="Aplicar na malha (pede confirmação)" onclick='pedirGerenciarModificador("apply", ${nJ})'>Aplicar</button>
+                    <button class="sm danger" title="Remover modificador (pede confirmação)" onclick='pedirGerenciarModificador("remove", ${nJ})'>🗑️</button>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+async function gerenciarModificador(action, name, confirmFlag) {
+    const { data } = await apiJson('/api/catalog/modifier/manage', {
+        method: 'POST',
+        body: JSON.stringify({ action, name, confirm: confirmFlag }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🧩 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+function pedirGerenciarModificador(action, name) {
+    const txt = action === 'apply'
+        ? `Tem certeza que deseja APLICAR permanentemente o modificador "${name}" na malha?`
+        : `Tem certeza que deseja REMOVER o modificador "${name}" do objeto selecionado?`;
+    pedirConfirmacao(txt, () => gerenciarModificador(action, name, true));
+}
+
+async function buscarAtalhosCatalogo() {
+    const q = document.getElementById('cat-key-query').value.trim();
+    const box = document.getElementById('cat-keys-list');
+    box.innerHTML = '<div class="preview-placeholder">Lendo atalhos do Blender...</div>';
+    const { ok, data } = await apiJson(`/api/catalog/shortcuts?q=${encodeURIComponent(q)}&limit=80`);
+    if (!ok || !data.shortcuts) {
+        box.innerHTML = `<div class="preview-placeholder" style="color:var(--red);">${escapeHtml(extrairMensagem(data).text)}</div>`;
+        return;
+    }
+    box.dataset.loaded = '1';
+    document.getElementById('cat-keys-count').textContent = `Exibindo ${data.count} de ${data.total} atalhos`;
+    if (!data.shortcuts.length) {
+        box.innerHTML = '<div class="preview-placeholder">Nenhum atalho encontrado.</div>';
+        return;
+    }
+    box.innerHTML = data.shortcuts.map(s => {
+        const opJ = JSON.stringify(s.op);
+        const nmJ = JSON.stringify(s.name);
+        const prJ = JSON.stringify(s.props || {});
+        return `
+            <div class="obj-item">
+                <div style="min-width:0; flex:1;">
+                    <span class="shortcut" style="font-size:11px; margin-right:6px;">${escapeHtml(s.keys)}</span>
+                    <strong style="color:#fff;">${escapeHtml(s.name)}</strong>
+                    <span class="pill">${escapeHtml(s.keymap)}</span>
+                    <span class="op-id" style="font-size:11px; margin-left:6px;">${escapeHtml(s.op)}</span>
+                </div>
+                <button class="sm primary" onclick='executarOperadorCatalogo(${opJ}, ${nmJ}, ${prJ})'>⚡ Disparar</button>
+            </div>`;
+    }).join('');
+}
+
+// =========================================================================
+// BUSCA EM PORTUGUÊS & RECEITAS PRONTAS (v4)
+// =========================================================================
+
+const CATALOGO_PT = [
+    { tool: 'bevel', area: 'Modelagem', nome: 'Arredondar Bordas (Bevel)', desc: 'Deixa as quinas do objeto selecionado chanfradas/arredondadas.', tags: 'arredondar borda quina chanfro bevel' },
+    { tool: 'subsurf', area: 'Modelagem', nome: 'Suavizar Malha (Subdivision)', desc: 'Subdivide e arredonda a geometria do objeto selecionado.', tags: 'suavizar subdividir subdivision subsurf redondo' },
+    { tool: 'shade_smooth', area: 'Modelagem', nome: 'Sombreamento Suave (Shade Smooth)', desc: 'Deixa a superfície lisa sem aumentar polígonos.', tags: 'suavizar liso shade smooth sombreamento' },
+    { tool: 'shade_flat', area: 'Modelagem', nome: 'Sombreamento Plano (Shade Flat)', desc: 'Mostra as faces planas (estilo low poly).', tags: 'plano flat low poly facetado' },
+    { tool: 'mirror', area: 'Modelagem', nome: 'Espelhar (Mirror X)', desc: 'Espelha o objeto no eixo X automaticamente.', tags: 'espelhar simetria mirror' },
+    { tool: 'solidify', area: 'Modelagem', nome: 'Dar Espessura (Solidify)', desc: 'Transforma uma superfície fina em parede com espessura.', tags: 'espessura parede engrossar solidify' },
+    { tool: 'decimate', area: 'Modelagem', nome: 'Reduzir Polígonos (Decimate 50%)', desc: 'Deixa a malha mais leve reduzindo metade das faces.', tags: 'reduzir poligonos leve otimizar decimate' },
+    { tool: 'apply_scale', area: 'Modelagem', nome: 'Aplicar Escala (1, 1, 1)', desc: 'Normaliza a escala do objeto para evitar distorções em modificadores e rig.', tags: 'aplicar escala normalizar apply scale' },
+    { tool: 'duplicate', area: 'Objetos', nome: 'Duplicar Objeto Selecionado', desc: 'Cria uma cópia do objeto selecionado ao lado (+1.5m em X).', tags: 'duplicar copiar clonar objeto' },
+    { tool: 'add_cube', area: 'Objetos', nome: 'Adicionar Cubo', desc: 'Cria um novo cubo na origem.', tags: 'adicionar criar cubo caixa box' },
+    { tool: 'add_sphere', area: 'Objetos', nome: 'Adicionar Esfera', desc: 'Cria uma esfera UV na origem.', tags: 'adicionar criar esfera bola sphere' },
+    { tool: 'add_plane', area: 'Objetos', nome: 'Adicionar Chão (Plano)', desc: 'Cria um plano grande (10x10m) ideal para piso/cenário.', tags: 'adicionar criar plano chao piso terreno plane' },
+    { tool: 'add_cylinder', area: 'Objetos', nome: 'Adicionar Cilindro', desc: 'Cria um cilindro na origem.', tags: 'adicionar criar cilindro tubo coluna cylinder' },
+    { tool: 'add_cone', area: 'Objetos', nome: 'Adicionar Cone', desc: 'Cria um cone na origem.', tags: 'adicionar criar cone piramide' },
+    { tool: 'add_torus', area: 'Objetos', nome: 'Adicionar Rosquinha (Torus)', desc: 'Cria um anel/portal circular (Torus).', tags: 'adicionar criar torus anel portal rosquinha' },
+    { tool: 'add_monkey', area: 'Objetos', nome: 'Adicionar Suzanne (Macaco)', desc: 'Adiciona a cabeça clássica de teste do Blender.', tags: 'adicionar criar macaco suzanne monkey teste' },
+    { tool: 'add_light_sun', area: 'Luz & Câmera', nome: 'Adicionar Luz do Sol (Sun)', desc: 'Ilumina a cena inteira como luz solar direcional.', tags: 'luz sol sun iluminar dia' },
+    { tool: 'add_light_point', area: 'Luz & Câmera', nome: 'Adicionar Luz Pontual (Point)', desc: 'Cria uma lâmpada que ilumina em todas as direções.', tags: 'luz lampada ponto point iluminar' },
+    { tool: 'add_light_area', area: 'Luz & Câmera', nome: 'Adicionar Luz de Estúdio (Area)', desc: 'Cria um painel de luz suave estilo estúdio.', tags: 'luz estudio painel suave area iluminar' },
+    { tool: 'add_camera', area: 'Luz & Câmera', nome: 'Adicionar Nova Câmera', desc: 'Cria uma câmera posicionada e ativa ela na cena.', tags: 'camera nova filmadora enquadrar' },
+    { tool: 'set_engine', area: 'Render', nome: 'Usar Motor EEVEE (Rápido)', desc: 'Ativa o renderizador EEVEE em tempo real.', tags: 'render eevee rapido motor', params: { engine: 'BLENDER_EEVEE' } },
+    { tool: 'set_engine', area: 'Render', nome: 'Usar Motor Cycles (Realista)', desc: 'Ativa o renderizador raytracing Cycles.', tags: 'render cycles realista raytracing motor', params: { engine: 'CYCLES' } },
+];
+
+let areaFiltroPT = 'ALL';
+
+function filtrarAreaPT(area, btn) {
+    areaFiltroPT = area;
+    document.querySelectorAll('#pt-area-filters button').forEach(b => b.classList.remove('primary'));
+    if (btn) btn.classList.add('primary');
+    renderizarFerramentasPT();
+}
+
+function renderizarFerramentasPT() {
+    const grid = document.getElementById('pt-tool-grid');
+    if (!grid) return;
+    const q = (document.getElementById('pt-tool-search').value || '').trim().toLowerCase();
+    const lista = CATALOGO_PT.filter(item => {
+        if (areaFiltroPT !== 'ALL' && item.area !== areaFiltroPT) return false;
+        if (!q) return true;
+        return (item.nome + ' ' + item.desc + ' ' + item.tags + ' ' + item.area).toLowerCase().includes(q);
+    });
+    if (!lista.length) {
+        grid.innerHTML = '<div class="preview-placeholder">Nenhuma função encontrada para essa busca.</div>';
+        return;
+    }
+    grid.innerHTML = lista.map(item => {
+        const payload = escapeHtml(JSON.stringify({ tool: item.tool, params: item.params || {} }));
+        return `
+            <div class="tool-card">
+                <div>
+                    <span class="pill">${escapeHtml(item.area)}</span>
+                    <div style="margin-top:4px;"><strong>${escapeHtml(item.nome)}</strong></div>
+                    <div class="tool-desc">${escapeHtml(item.desc)}</div>
+                </div>
+                <button class="sm primary" onclick='executarFerramentaPT(${payload})'>▶ Executar</button>
+            </div>`;
+    }).join('');
+}
+
+async function executarFerramentaPT(payload) {
+    const { data } = await apiJson('/api/scene/tool', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🛠️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function aplicarCorRapida() {
+    const hex = document.getElementById('mat-color-input').value;
+    const roughness = parseFloat(document.getElementById('mat-rough-input').value || '0.45');
+    const metallic = parseFloat(document.getElementById('mat-metal-input').value || '0');
+    await executarFerramentaPT({ tool: 'set_color', params: { hex, roughness, metallic } });
+}
+
+function _parseVec3(str, fallback) {
+    const parts = String(str || '').split(',').map(s => parseFloat(s.trim()));
+    if (parts.length === 3 && parts.every(n => !Number.isNaN(n))) return parts;
+    return fallback;
+}
+
+async function rodarReceitaAndar() {
+    const pos_a = _parseVec3(document.getElementById('rec-pos-a').value, [0, 0, 0]);
+    const pos_b = _parseVec3(document.getElementById('rec-pos-b').value, [4, 0, 0]);
+    const frame_start = parseInt(document.getElementById('rec-f1').value || '1', 10);
+    const frame_end = parseInt(document.getElementById('rec-f2').value || '60', 10);
+    registrarLog('🧪 Executando receita: Animar andando de A até B...');
+    const { data } = await apiJson('/api/scene/recipe', {
+        method: 'POST',
+        body: JSON.stringify({ recipe: 'walk_a_to_b', params: { target: lastSelectedObjName || '', pos_a, pos_b, frame_start, frame_end } }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🧪 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function rodarReceitaAnimRender() {
+    const action = document.getElementById('rec-anim-name').value.trim();
+    const frame = parseInt(document.getElementById('rec-anim-frame').value || '15', 10);
+    registrarLog('🧪 Executando receita: Trocar animação e renderizar...');
+    const { data } = await apiJson('/api/scene/recipe', {
+        method: 'POST',
+        body: JSON.stringify({ recipe: 'switch_anim_and_render', params: { action, frame, percentage: 50 } }),
+    });
+    const res = extrairMensagem(data);
+    if (res.ok && data.image_url) {
+        document.getElementById('live-render-box').style.display = 'block';
+        document.getElementById('live-render-img').src = `${API}${data.image_url}?t=${Date.now()}`;
+        document.getElementById('live-render-meta').textContent = `Tempo: ${data.elapsed_sec}s • ${data.width}x${data.height}`;
+        document.getElementById('live-render-file').textContent = `Arquivo salvo: ${data.image_path}`;
+    }
+    registrarLog(res.ok ? `🧪 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+}
+
+async function gravarKeyframe(channels = 'LOCROTSCALE') {
+    const frame = parseInt(document.getElementById('frame-input').value || (lastState ? lastState.frame_current : 1), 10);
+    const { data } = await apiJson('/api/scene/keyframe/insert', {
+        method: 'POST',
+        body: JSON.stringify({ channels, frame, target: lastSelectedObjName || '' }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🔑 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function pularKeyframe(direction) {
+    const { data } = await apiJson('/api/scene/keyframe/jump', {
+        method: 'POST',
+        body: JSON.stringify({ direction, target: lastSelectedObjName || '' }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🔑 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+function pedirApagarKeyframe() {
+    const frame = lastState ? lastState.frame_current : parseInt(document.getElementById('frame-input').value || '1', 10);
+    const alvo = (lastState && lastState.animation && lastState.animation.target_object) || lastSelectedObjName || 'objeto selecionado';
+    pedirConfirmacao(`Tem certeza que deseja APAGAR os keyframes do frame ${frame} em "${alvo}"?`, async () => {
+        const { data } = await apiJson('/api/scene/keyframe/delete', {
+            method: 'POST',
+            body: JSON.stringify({ frame, target: alvo, confirm: true }),
+        });
+        const res = extrairMensagem(data);
+        registrarLog(res.ok ? `🗑️ ${res.text}` : res.text, data, !res.ok);
+        if (data.state) atualizarBarraEstado(data.state);
+        if (res.ok) await autoFotoSeAtivo();
+    });
+}
+
+async function autoFotoSeAtivo() {
+    if (document.getElementById('chk-auto-snap').checked && blenderConnected) {
+        await capturarViewport(false, true);
+    }
+}
+
+// =========================================================================
+// AÇÕES DO COCKPIT (Itens 1 a 6)
+// =========================================================================
+
+async function capturarViewport(useCamera = false, silent = false) {
+    if (!silent) registrarLog(useCamera ? '🎥 Capturando foto pela câmera ativa...' : '📷 Capturando foto da viewport...');
+    const { data } = await apiJson('/api/scene/viewport', {
+        method: 'POST',
+        body: JSON.stringify({ width: 640, height: 360, use_camera: useCamera }),
+    });
+    const res = extrairMensagem(data, useCamera ? 'Foto da câmera atualizada.' : 'Foto da viewport atualizada.');
+    if (res.ok && data.image_url) {
+        const frame = document.getElementById('viewport-frame');
+        const altTxt = useCamera ? `Foto da Câmera (${data.camera || ''})` : 'Viewport do Blender';
+        frame.innerHTML = `<img src="${API}${data.image_url}?t=${Date.now()}" alt="${escapeHtml(altTxt)}">`;
+        const origem = useCamera ? `🎥 Câmera '${data.camera || 'Ativa'}'` : '📷 Viewport';
+        document.getElementById('viewport-meta').textContent =
+            `${origem} • ${new Date().toLocaleTimeString('pt-BR')} • ${data.width}x${data.height} • ${data.elapsed_sec}s`;
+        document.getElementById('viewport-path').textContent = data.image_path || '';
+        if (data.state) atualizarBarraEstado(data.state);
+        if (!silent) registrarLog(`${useCamera ? '🎥' : '📷'} ${res.text}`, data);
+    } else {
+        registrarLog(res.text, data, true);
+    }
+}
+
+async function renderizarLive() {
+    const pct = parseInt(document.getElementById('live-render-pct').value || '50', 10);
+    const btn = document.getElementById('btn-live-render');
+    btn.disabled = true;
+    registrarLog(`🖼️ Renderizando cena (${pct}%)... aguarde.`);
+    try {
+        const { data } = await apiJson('/api/scene/render', {
+            method: 'POST',
+            body: JSON.stringify({ percentage: pct }),
+        });
+        const res = extrairMensagem(data, 'Render concluído.');
+        if (res.ok && data.image_url) {
+            document.getElementById('live-render-box').style.display = 'block';
+            document.getElementById('live-render-img').src = `${API}${data.image_url}?t=${Date.now()}`;
+            document.getElementById('live-render-meta').textContent =
+                `Tempo: ${data.elapsed_sec}s • ${data.width}x${data.height} • ${data.engine || ''}`;
+            document.getElementById('live-render-file').textContent = `Arquivo salvo: ${data.image_path}`;
+            registrarLog(`🖼️ ${res.text}`, data);
+        } else {
+            registrarLog(res.text, data, true);
+        }
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function selecionarObjeto(name) {
+    const { data } = await apiJson('/api/scene/select', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `✅ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) {
+        atualizarBarraEstado(data.state);
+        preencherCamposTransform(data.object || data.state.active_object_info, true);
+    }
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function alternarVisibilidade(name) {
+    const { data } = await apiJson('/api/scene/toggle_visibility', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `👁️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+function pedirApagarObjeto(name) {
+    pedirConfirmacao(`Tem certeza que deseja APAGAR o objeto "${name}" da cena?`, async () => {
+        const { data } = await apiJson('/api/scene/delete', {
+            method: 'POST',
+            body: JSON.stringify({ name, confirm: true }),
+        });
+        const res = extrairMensagem(data);
+        registrarLog(res.ok ? `🗑️ ${res.text}` : res.text, data, !res.ok);
+        if (data.state) atualizarBarraEstado(data.state);
+        if (res.ok) await autoFotoSeAtivo();
+    });
+}
+
+async function aplicarTransformacao(extra = {}) {
+    const payload = {
+        name: lastSelectedObjName || '',
+        location: [
+            parseFloat(document.getElementById('tf-loc-x').value || '0'),
+            parseFloat(document.getElementById('tf-loc-y').value || '0'),
+            parseFloat(document.getElementById('tf-loc-z').value || '0'),
+        ],
+        rotation_deg: [
+            parseFloat(document.getElementById('tf-rot-x').value || '0'),
+            parseFloat(document.getElementById('tf-rot-y').value || '0'),
+            parseFloat(document.getElementById('tf-rot-z').value || '0'),
+        ],
+        scale: [
+            parseFloat(document.getElementById('tf-scl-x').value || '1'),
+            parseFloat(document.getElementById('tf-scl-y').value || '1'),
+            parseFloat(document.getElementById('tf-scl-z').value || '1'),
+        ],
+        ...extra,
+    };
+    const { data } = await apiJson('/api/scene/transform', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `📐 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) {
+        atualizarBarraEstado(data.state);
+        preencherCamposTransform(data.object || data.state.active_object_info, true);
+    }
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+function voltarParaOrigem() { aplicarTransformacao({ reset_location: true }); }
+function resetarRotacao() { aplicarTransformacao({ reset_rotation: true }); }
+function resetarEscala() { aplicarTransformacao({ reset_scale: true }); }
+
+async function ativarCamera(name) {
+    const { data } = await apiJson('/api/scene/camera/set', {
+        method: 'POST',
+        body: JSON.stringify({ name, switch_view: true }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎥 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function cameraOlharSelecionado() {
+    const { data } = await apiJson('/api/scene/camera/look_at', {
+        method: 'POST',
+        body: JSON.stringify({ target: lastSelectedObjName || '' }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎯 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function irParaFrame(frame) {
+    const f = parseInt(frame, 10);
+    if (Number.isNaN(f)) return;
+    const { data } = await apiJson('/api/scene/timeline', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'set_frame', frame: f }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎞️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function passoFrame(delta) {
+    const { data } = await apiJson('/api/scene/timeline', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'step', delta }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🎞️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function controlarAnimacao(action) {
+    const { data } = await apiJson('/api/scene/timeline', {
+        method: 'POST',
+        body: JSON.stringify({ action }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `⏯️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+}
+
+async function salvarProjetoRapido(filepath = '') {
+    const { data } = await apiJson('/api/scene/save', {
+        method: 'POST',
+        body: JSON.stringify({ filepath }),
+    });
+    if (data && data.needs_filepath) {
+        document.getElementById('save-as-banner').classList.add('show');
+        document.getElementById('save-as-path-input').focus();
+        registrarLog(data.error, data, true);
+        return;
+    }
+    const res = extrairMensagem(data);
+    if (res.ok) {
+        document.getElementById('save-as-banner').classList.remove('show');
+        document.getElementById('st-saved-at').textContent = `✓ Salvo às ${data.saved_at || new Date().toLocaleTimeString('pt-BR')}`;
+    }
+    registrarLog(res.ok ? `💾 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+}
+
+function confirmarSalvarComo() {
+    const fp = document.getElementById('save-as-path-input').value.trim();
+    if (!fp) {
+        mostrarErro('Digite um caminho para salvar o projeto (ex: D:\\MuseControl\\meu_projeto.blend).');
+        return;
+    }
+    salvarProjetoRapido(fp);
+}
+
+async function desfazer() {
+    const { data } = await apiJson('/api/scene/undo', { method: 'POST' });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `↩️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function refazer() {
+    const { data } = await apiJson('/api/scene/redo', { method: 'POST' });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `↪️ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+// =========================================================================
+// IMPORTAR & EXPORTAR + HISTÓRICO (Item 7)
+// =========================================================================
+
+async function importarArquivoIO() {
+    const filepath = document.getElementById('io-import-path').value.trim();
+    registrarLog(`📥 Importando ${filepath || '(arquivo)'}...`);
+    const { data } = await apiJson('/api/io/import', {
+        method: 'POST',
+        body: JSON.stringify({ filepath }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `📥 ${res.text}` : res.text, data, !res.ok);
+    if (data.history) renderizarHistoricoIO(data.history);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function exportarArquivoIO() {
+    const format = document.getElementById('io-export-fmt').value;
+    const filepath = document.getElementById('io-export-path').value.trim();
+    registrarLog(`📤 Exportando cena em ${format.toUpperCase()}...`);
+    const { data } = await apiJson('/api/io/export', {
+        method: 'POST',
+        body: JSON.stringify({ format, filepath }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `📤 ${res.text}` : res.text, data, !res.ok);
+    if (data.history) renderizarHistoricoIO(data.history);
+}
+
+async function carregarHistoricoIO() {
+    const { data } = await apiJson('/api/io/history');
+    if (data && data.history) renderizarHistoricoIO(data.history);
+}
+
+function renderizarHistoricoIO(list) {
+    const box = document.getElementById('io-history-list');
+    if (!list || !list.length) {
+        box.innerHTML = '<div class="preview-placeholder">Nenhum arquivo importado ou exportado ainda.</div>';
+        return;
+    }
+    const rows = list.map(it => `
+        <tr>
+            <td>${escapeHtml(it.timestamp)}</td>
+            <td><span class="pill ${it.action === 'IMPORT' ? 'vis-pill' : ''}">${escapeHtml(it.action)}</span></td>
+            <td>${escapeHtml(it.format)}</td>
+            <td><strong>${escapeHtml(it.filename)}</strong><div style="font-size:11px;color:var(--muted);">${escapeHtml(it.filepath)}</div></td>
+            <td>${escapeHtml(it.mode)}</td>
+            <td>${it.ok ? '<span style="color:var(--green);">OK</span>' : '<span style="color:var(--red);">Erro</span>'}</td>
+        </tr>`).join('');
+    box.innerHTML = `
+        <table class="data-table">
+            <thead><tr><th>Data/Hora</th><th>Ação</th><th>Formato</th><th>Arquivo</th><th>Modo</th><th>Status</th></tr></thead>
+            <tbody>${rows}</tbody>
+        </table>`;
+}
+
+// =========================================================================
+// STATUS, LAUNCH & FOCUS (Item 10)
+// =========================================================================
+
+async function atualizarStatus() {
+    const { data } = await apiJson('/api/blender/status');
+    atualizarBarraEstado(data);
+    return data;
+}
+
+async function atualizarTudo() {
+    await atualizarStatus();
+    if (document.getElementById('tab-menus').classList.contains('active')) {
+        await carregarMenu(currentMenuId);
+    }
+    if (document.getElementById('tab-io').classList.contains('active')) {
+        await carregarHistoricoIO();
+    }
+}
+
+async function abrirBlender(filepath = '') {
+    registrarLog('🚀 Abrindo Blender 5.1.2 conectado ao MuseControl...');
+    const btn = document.getElementById('btn-launch-blender');
+    btn.disabled = true;
+    try {
+        const { data } = await apiJson('/api/blender/launch', {
+            method: 'POST',
+            body: JSON.stringify({ filepath }),
+        });
+        const res = extrairMensagem(data);
+        registrarLog(res.ok ? `🚀 ${res.text}` : res.text, data, !res.ok);
+        if (data.state) atualizarBarraEstado(data.state);
+        else await atualizarStatus();
+        if (blenderConnected) await capturarViewport(false, true);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function focarBlender() {
+    const { data } = await apiJson('/api/blender/focus', { method: 'POST' });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🪟 ${res.text}` : res.text, data, !res.ok);
+}
+
+// =========================================================================
+// MENUS DO BLENDER (v1 preservado + confirmação de segurança)
+// =========================================================================
+
+const SHORTCUTS = {
+    'TOPBAR_MT_file_new': 'Ctrl+N',
+    'wm.open_mainfile': 'Ctrl+O',
+    'TOPBAR_MT_file_open_recent': 'Shift+Ctrl+O',
+    'wm.save_mainfile': 'Ctrl+S',
+    'wm.save_as_mainfile': 'Shift+Ctrl+S',
+    'wm.quit_blender': 'Ctrl+Q',
+    'ed.undo': 'Ctrl+Z',
+    'ed.redo': 'Shift+Ctrl+Z',
+    'render.render': 'F12',
+    'render.view_show': 'F11',
+    'wm.search_menu': 'F3',
+};
+
+async function carregarMenu(menuId, tabBtn = null) {
+    currentMenuId = menuId;
+    if (tabBtn) {
+        document.querySelectorAll('.blender-topbar .menu-tab').forEach(b => b.classList.remove('active'));
+        tabBtn.classList.add('active');
+    } else {
+        document.querySelectorAll('.blender-topbar .menu-tab').forEach(b => {
+            b.classList.toggle('active', b.dataset.menu === menuId);
+        });
+    }
+
+    const container = document.getElementById('menu-container');
+    container.dataset.loaded = '1';
+    container.innerHTML = '<div class="menu-label">Carregando estrutura do menu...</div>';
+
+    const { ok, data } = await apiJson(`/api/blender/menu/${encodeURIComponent(menuId)}?depth=2`);
+    if (!ok || !data.menu) {
+        const res = extrairMensagem(data);
+        container.innerHTML = `<div class="menu-label" style="color:var(--red);">${escapeHtml(res.text)}</div>`;
+        registrarLog(res.text, data, true);
+        return;
+    }
+
+    const menu = data.menu;
+    document.querySelector('#menu-heading span').textContent = `Menu: ${menu.label || menuId} (${menu.id})`;
+    document.getElementById('menu-mode-hint').textContent = menu.offline_preview
+        ? 'Prévia offline (abra o Blender conectado para executar ao vivo)'
+        : 'Conectado ao vivo no Blender 5.1.2';
+
+    container.innerHTML = renderMenuItems(menu.items || []);
+}
+
+function renderMenuItems(items) {
+    if (!items.length) return '<div class="menu-label">(Menu vazio)</div>';
+    let html = '';
+    for (const it of items) {
+        if (it.type === 'separator') { html += '<div class="menu-sep"></div>'; continue; }
+        if (it.type === 'label') { html += `<div class="menu-label">${escapeHtml(it.text)}</div>`; continue; }
+        if (it.type === 'menu') {
+            const sc = it.shortcut || SHORTCUTS[it.id] || '';
+            const childrenHtml = Array.isArray(it.children)
+                ? renderMenuItems(it.children)
+                : `<div class="menu-label"><button class="sm cyan" onclick="carregarMenu('${escapeHtml(it.id)}')">Abrir submenu ${escapeHtml(it.id)}</button></div>`;
+            html += `
+                <details class="submenu" data-menu-id="${escapeHtml(it.id)}">
+                    <summary>
+                        <span>▸ ${escapeHtml(it.text)}</span>
+                        <span class="op-meta">
+                            ${sc ? `<span class="shortcut">${escapeHtml(sc)}</span>` : ''}
+                            <span class="op-id">${escapeHtml(it.id)}</span>
+                        </span>
+                    </summary>
+                    <div class="submenu-body">${childrenHtml}</div>
+                </details>`;
+            continue;
+        }
+        if (it.type === 'prop_toggle') {
+            const checked = it.value ? '☑' : '☐';
+            const payload = escapeHtml(JSON.stringify({ target: it.target, prop: it.prop }));
+            html += `
+                <div class="menu-row">
+                    <button class="menu-op-btn" onclick='alternarProp(${payload})'>
+                        <span class="op-title">${checked} ${escapeHtml(it.text)}</span>
+                        <span class="op-meta"><span class="op-id">${escapeHtml(it.target)}.${escapeHtml(it.prop)} = ${it.value}</span></span>
+                    </button>
+                </div>`;
+            continue;
+        }
+        if (it.type === 'operator') {
+            const sc = it.shortcut || (it.props && it.props.incremental ? 'Ctrl+Alt+S' : (it.props && it.props.copy ? '' : SHORTCUTS[it.id] || ''));
+            const opPayload = { op: it.id, label: it.text, ctx: it.ctx || 'INVOKE_DEFAULT', props: it.props || {} };
+            const payloadStr = escapeHtml(JSON.stringify(opPayload));
+            const directBtn = it.has_filepath
+                ? `<button class="sm cyan" title="Executa usando o caminho digitado acima" onclick='executarOperadorDireto(${payloadStr})'>⚡ Direto</button>`
+                : '';
+            const propsHint = (it.props && Object.keys(it.props).length)
+                ? ` (${Object.entries(it.props).map(([k, v]) => `${k}=${v}`).join(', ')})`
+                : '';
+            html += `
+                <div class="menu-row">
+                    <div class="menu-row-main">
+                        <button class="menu-op-btn" data-op="${escapeHtml(it.id)}" title="${escapeHtml(it.description || it.id)}" onclick='executarOperador(${payloadStr})'>
+                            <span class="op-title">${escapeHtml(it.text)}</span>
+                            <span class="op-meta">
+                                ${sc ? `<span class="shortcut">${escapeHtml(sc)}</span>` : ''}
+                                <span class="op-id">${escapeHtml(it.id)}${escapeHtml(propsHint)}</span>
+                            </span>
+                        </button>
+                        ${directBtn}
+                    </div>
+                </div>`;
+        }
+    }
+    return html;
+}
+
+function expandirTodosSubmenus(abrir) {
+    document.querySelectorAll('#menu-container details.submenu').forEach(d => { d.open = abrir; });
+}
+
+async function _executarOperadorInterno(spec) {
+    const focusWin = document.getElementById('chk-focus').checked;
+    const isInvoke = !spec.ctx || spec.ctx.startsWith('INVOKE');
+    const { data } = await apiJson('/api/blender/op', {
+        method: 'POST',
+        body: JSON.stringify({ op: spec.op, ctx: spec.ctx, props: spec.props, focus_window: focusWin && isInvoke }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `✅ ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    else if (spec.op === 'wm.quit_blender') setTimeout(atualizarStatus, 800);
+}
+
+async function executarOperador(spec) {
+    if (DESTRUCTIVE_OPS.has(spec.op)) {
+        pedirConfirmacao(
+            `O comando "${spec.label || spec.op}" (${spec.op}) pode descartar alterações, limpar dados ou fechar a cena atual. Deseja continuar?`,
+            () => _executarOperadorInterno(spec)
+        );
+        return;
+    }
+    await _executarOperadorInterno(spec);
+}
+
+async function executarOperadorDireto(spec) {
+    const fp = document.getElementById('direct-filepath').value.trim();
+    if (!fp) {
+        mostrarErro('Preencha o campo "Caminho direto (opcional)" ou escolha um arquivo na aba DIR.');
+        document.getElementById('direct-filepath').focus();
+        return;
+    }
+    await _executarOperadorInterno({
+        op: spec.op,
+        ctx: 'EXEC_DEFAULT',
+        props: { ...(spec.props || {}), filepath: fp },
+    });
+}
+
+async function alternarProp(spec) {
+    const { data } = await apiJson('/api/blender/prop_toggle', {
+        method: 'POST',
+        body: JSON.stringify(spec),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `✅ ${res.text}` : res.text, data, !res.ok);
+    await carregarMenu(currentMenuId);
+}
+
+async function buscarMenus() {
+    const q = document.getElementById('menu-search-input').value.trim();
+    const box = document.getElementById('menu-search-results');
+    box.innerHTML = '<span class="menu-label">Buscando...</span>';
+    const { ok, data } = await apiJson(`/api/blender/menus?q=${encodeURIComponent(q)}`);
+    if (!ok || !data.menus) {
+        const res = extrairMensagem(data);
+        box.innerHTML = `<span class="menu-label" style="color:var(--red);">${escapeHtml(res.text)}</span>`;
+        return;
+    }
+    const list = data.menus.slice(0, 80);
+    if (!list.length) {
+        box.innerHTML = '<span class="menu-label">Nenhum menu encontrado para esse filtro.</span>';
+        return;
+    }
+    box.innerHTML = list.map(m =>
+        `<button class="sm" onclick="carregarMenu('${escapeHtml(m.id)}')">${escapeHtml(m.label)} (${escapeHtml(m.id)})</button>`
+    ).join('');
+    registrarLog(`🔍 Encontrados ${data.menus.length} menus no Blender (exibindo ${list.length}).`);
+}
+
+// =========================================================================
+// EXPLORADOR MS-DOS DIR
+// =========================================================================
+
+function formatSize(bytes) {
+    if (!bytes) return '';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+async function listarDir(path) {
+    const q = path ? `?path=${encodeURIComponent(path)}` : '';
+    const { ok, data } = await apiJson('/api/dir' + q);
+    if (!ok || !data.ok) {
+        registrarLog(extrairMensagem(data).text, data, true);
+        return;
+    }
+    document.getElementById('dir-path-input').value = data.path;
+
+    const scBox = document.getElementById('dir-shortcuts');
+    const driveBtns = (data.drives || []).map(d =>
+        `<button class="sm" onclick='listarDir(${JSON.stringify(d)})'>💾 ${escapeHtml(d)}</button>`
+    ).join('');
+    const shortBtns = (data.shortcuts || []).map(s =>
+        `<button class="sm cyan" onclick='listarDir(${JSON.stringify(s.path)})'>📁 ${escapeHtml(s.label)}</button>`
+    ).join('');
+    scBox.innerHTML = driveBtns + shortBtns;
+
+    let rows = '';
+    if (data.parent) {
+        rows += `<tr><td>&lt;DIR&gt;</td><td><a href="#dir-up" class="dir-link folder" onclick='event.preventDefault(); listarDir(${JSON.stringify(data.parent)})'>.. (Voltar nível)</a></td><td></td><td></td><td></td></tr>`;
+    }
+    for (const e of data.entries) {
+        const pJson = JSON.stringify(e.path);
+        if (e.is_dir) {
+            rows += `
+                <tr>
+                    <td>&lt;DIR&gt;</td>
+                    <td><a href="#dir" class="dir-link folder" onclick='event.preventDefault(); listarDir(${pJson})'>📁 ${escapeHtml(e.name)}</a></td>
+                    <td></td>
+                    <td>${escapeHtml(e.modified)}</td>
+                    <td class="dir-actions">
+                        <button class="sm" onclick='listarDir(${pJson})'>Entrar</button>
+                        <button class="sm" onclick='abrirNoWindows(${pJson})'>Explorer</button>
+                    </td>
+                </tr>`;
+        } else {
+            const isBlend = e.ext === '.blend';
+            let actions = `<button class="sm" onclick='usarCaminho(${pJson})'>Usar Caminho</button>`;
+            if (isBlend) {
+                actions = `
+                    <button class="sm primary" onclick='abrirBlender(${pJson})'>Abrir no Blender</button>
+                    <button class="sm cyan" onclick='usarEInspecionar(${pJson})'>Inspecionar -b</button>
+                    <button class="sm" onclick='usarCaminho(${pJson})'>Usar Caminho</button>`;
+            } else if (e.import_op) {
+                actions = `
+                    <button class="sm primary" onclick='importarDoDir(${pJson})'>Importar no Blender</button>
+                    <button class="sm" onclick='usarCaminho(${pJson})'>Usar Caminho</button>`;
+            } else {
+                actions += ` <button class="sm" onclick='abrirNoWindows(${pJson})'>Abrir</button>`;
+            }
+            rows += `
+                <tr>
+                    <td>${escapeHtml(e.ext || 'FILE')}</td>
+                    <td><span class="dir-link ${isBlend ? 'blend' : ''}">${isBlend ? '🧊 ' : '📄 '}${escapeHtml(e.name)}</span></td>
+                    <td>${formatSize(e.size)}</td>
+                    <td>${escapeHtml(e.modified)}</td>
+                    <td class="dir-actions">${actions}</td>
+                </tr>`;
+        }
+    }
+    document.getElementById('dir-list').innerHTML = `
+        <table class="data-table">
+            <thead><tr><th>Tipo</th><th>Nome</th><th>Tamanho</th><th>Modificado</th><th>Ações</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="5">(Pasta vazia)</td></tr>'}</tbody>
+        </table>`;
+}
+
+function usarCaminho(p) {
+    document.getElementById('direct-filepath').value = p;
+    document.getElementById('cli-filepath').value = p;
+    document.getElementById('io-import-path').value = p;
+    const matTex = document.getElementById('mat-tex-path');
+    if (matTex) matTex.value = p;
+    registrarLog(`📌 Caminho selecionado: ${p}`);
+}
+
+function usarEInspecionar(p) {
+    usarCaminho(p);
+    trocarAba('tab-cli', document.querySelector('[data-tab=tab-cli]'));
+    cliInspect();
+}
+
+async function importarDoDir(p) {
+    document.getElementById('io-import-path').value = p;
+    await importarArquivoIO();
+}
+
+async function abrirNoWindows(path) {
+    const { data } = await apiJson('/api/open_path', {
+        method: 'POST',
+        body: JSON.stringify({ path }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `📂 ${res.text}` : res.text, data, !res.ok);
+}
+
+// =========================================================================
+// BLENDER HEADLESS (-b) & PYTHON
+// =========================================================================
+
+async function cliInspect() {
+    const filepath = document.getElementById('cli-filepath').value.trim();
+    registrarLog('🔍 Inspecionando cena em modo headless (blender -b)...');
+    const { data } = await apiJson('/api/blender/cli/inspect', {
+        method: 'POST',
+        body: JSON.stringify({ filepath }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🔍 ${res.text}` : res.text, data.info || data, !res.ok);
+}
+
+async function cliRender() {
+    const filepath = document.getElementById('cli-filepath').value.trim();
+    const frame = parseInt(document.getElementById('cli-frame').value || '1', 10);
+    registrarLog(`🖼️ Renderizando frame ${frame} via blender -b...`);
+    const { data } = await apiJson('/api/blender/cli/render', {
+        method: 'POST',
+        body: JSON.stringify({ filepath, frame }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🖼️ ${res.text}` : res.text, data, !res.ok);
+    const box = document.getElementById('cli-render-preview-box');
+    if (data.image_url) {
+        box.innerHTML = `<div class="render-thumb-box"><div style="color:var(--green);">Render salvo em ${escapeHtml(data.image_path)} (${data.elapsed_sec}s)</div><img src="${API}${data.image_url}?t=${Date.now()}" alt="Render Headless"></div>`;
+    }
+}
+
+async function cliExport() {
+    const filepath = document.getElementById('cli-filepath').value.trim();
+    const format = document.getElementById('cli-export-fmt').value;
+    registrarLog(`📦 Exportando (${format.toUpperCase()}) via blender -b...`);
+    const { data } = await apiJson('/api/blender/cli/export', {
+        method: 'POST',
+        body: JSON.stringify({ filepath, format }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `📦 ${res.text}` : res.text, data, !res.ok);
+    if (data.history) renderizarHistoricoIO(data.history);
+}
+
+async function executarPythonLive() {
+    const code = document.getElementById('py-code').value;
+    registrarLog('🐍 Rodando script Python no Blender Live...');
+    const { data } = await apiJson('/api/blender/exec_py', {
+        method: 'POST',
+        body: JSON.stringify({ code }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `🐍 ${res.text}` : res.text, data, !res.ok);
+    if (data.state) atualizarBarraEstado(data.state);
+    if (res.ok) await autoFotoSeAtivo();
+}
+
+async function executarPythonCli() {
+    const code = document.getElementById('py-code').value;
+    const filepath = document.getElementById('cli-filepath').value.trim();
+    registrarLog('⚡ Rodando script Python em blender -b...');
+    const { data } = await apiJson('/api/blender/cli/exec_py', {
+        method: 'POST',
+        body: JSON.stringify({ code, filepath }),
+    });
+    const res = extrairMensagem(data);
+    registrarLog(res.ok ? `⚡ ${res.text}` : res.text, data, !res.ok);
+}
+
+// =========================================================================
+// INICIALIZAÇÃO
+// =========================================================================
+
+window.addEventListener('DOMContentLoaded', async () => {
+    renderizarFerramentasPT();
+    const st = await atualizarStatus();
+    if (st && st.connected) {
+        registrarLog(`✅ Conectado ao Blender ${st.version} (${st.filename}, ${st.object_count} objetos).`);
+        await capturarViewport(false, true);
+    } else {
+        registrarLog('MuseControl v8 Completo (Cena + NLA + Rig + Material + Catálogo Universal) pronto! Clique em "Abrir Blender 5.1.2 (Conectado)".');
+    }
+    setInterval(atualizarStatus, 4000);
+});
+</script>
+</body>
+</html>
