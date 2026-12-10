@@ -21,6 +21,7 @@ import os
 import shutil
 import datetime
 import re
+import threading
 
 try:
     import pygetwindow as gw
@@ -152,7 +153,172 @@ def encontrar_blender():
     return r"C:\Program Files\Blender Foundation\Blender 5.1\blender.exe"
 
 
-BLENDER_EXE = encontrar_blender()
+# ---------------------------------------------------------------------------
+# Seletor de versão do Blender (5.1.2 e 5.3.1)
+# ---------------------------------------------------------------------------
+
+BLENDER_VERSIONS = {
+    "5.1.2": r"C:\Program Files\Blender Foundation\Blender 5.1\blender.exe",
+    "5.3.1": r"D:\blender-5.3.1-windows-x64\blender.exe",
+}
+BLENDER_VERSION_FILE = os.path.join(BASE_DIR, "blender_version.json")
+
+
+def _load_blender_version():
+    try:
+        with open(BLENDER_VERSION_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            v = data.get("version") if isinstance(data, dict) else None
+            if v in BLENDER_VERSIONS:
+                return v
+    except Exception:
+        pass
+    return "5.1.2"
+
+
+def _save_blender_version(v):
+    if v not in BLENDER_VERSIONS:
+        return False
+    try:
+        with open(BLENDER_VERSION_FILE, "w", encoding="utf-8") as f:
+            json.dump({"version": v}, f, ensure_ascii=False, indent=2)
+        return True
+    except Exception:
+        return False
+
+
+def get_blender_exe(version=None):
+    if version is not None:
+        if version in BLENDER_VERSIONS:
+            return BLENDER_VERSIONS[version]
+        return encontrar_blender()
+    saved = _load_blender_version()
+    exe = BLENDER_VERSIONS.get(saved)
+    if exe and os.path.isfile(exe):
+        return exe
+    return encontrar_blender()
+
+
+SELECTED_BLENDER_VERSION = _load_blender_version()
+BLENDER_EXE = get_blender_exe()
+
+# ---------------------------------------------------------------------------
+# Seletor e configuração de Agente conectado (Muse ou outros agentes HTTP)
+# ---------------------------------------------------------------------------
+
+AGENT_CONFIG_FILE = os.path.join(BASE_DIR, "agent_config.json")
+
+AGENT_PROFILES = {
+    "muse": {
+        "id": "muse",
+        "name": "Muse (Padrão)",
+        "kind": "native",
+        "description": "Agente principal integrado ao painel MuseControl.",
+        "default_base_url": "http://127.0.0.1:5050",
+        "default_model": "",
+    },
+    "antigravity": {
+        "id": "antigravity",
+        "name": "Antigravity",
+        "kind": "http_agent",
+        "description": "Agente Antigravity operando o Blender via terminal/HTTP em :5050.",
+        "default_base_url": "http://127.0.0.1:5050",
+        "default_model": "gemini-4",
+    },
+    "openclaw": {
+        "id": "openclaw",
+        "name": "OpenClaw",
+        "kind": "http_agent",
+        "description": "Agente autônomo via HTTP/Shell chamando as rotas locais do MuseControl (:5050).",
+        "default_base_url": "http://127.0.0.1:5050",
+        "default_model": "",
+    },
+    "kilo": {
+        "id": "kilo",
+        "name": "Kilo Code",
+        "kind": "http_agent",
+        "description": "Extensão/agente Kilo Code enviando comandos HTTP ou curl/Python para :5050.",
+        "default_base_url": "http://127.0.0.1:5050",
+        "default_model": "",
+    },
+    "claude": {
+        "id": "claude",
+        "name": "Claude",
+        "kind": "http_agent",
+        "description": "Claude (Desktop, Code ou Web) operando o Blender pelas rotas HTTP de :5050.",
+        "default_base_url": "http://127.0.0.1:5050",
+        "default_model": "claude-sonnet",
+    },
+    "gemini": {
+        "id": "gemini",
+        "name": "Gemini (Google AI Studio)",
+        "kind": "llm_provider",
+        "description": "Google Gemini via AI Studio API (Free ou Pro) conectado ao MuseControl (:5050).",
+        "default_base_url": "https://generativelanguage.googleapis.com/v1beta",
+        "default_model": "gemini-2.5-flash",
+    },
+    "freellmapi": {
+        "id": "freellmapi",
+        "name": "FreeLLMAPI (Grátis)",
+        "kind": "llm_provider",
+        "description": "Modelo gratuito via FreeLLMAPI (modo Free Auto padrão) conectado ao MuseControl (:5050).",
+        "default_base_url": "https://apifreellm.com/api/chat",
+        "default_model": "free",
+    },
+    "ollama": {
+        "id": "ollama",
+        "name": "Ollama (Local)",
+        "kind": "llm_provider",
+        "description": "LLM local no Ollama (ex.: qwen2.5, llama3.1) disparando chamadas para :5050.",
+        "default_base_url": "http://127.0.0.1:11434",
+        "default_model": "qwen2.5:7b",
+    },
+    "openrouter": {
+        "id": "openrouter",
+        "name": "OpenRouter",
+        "kind": "llm_provider",
+        "description": "Modelos free/pagos via OpenRouter (ex.: :free) chamando as rotas de :5050.",
+        "default_base_url": "https://openrouter.ai/api/v1",
+        "default_model": "meta-llama/llama-3.3-70b-instruct:free",
+    },
+    "custom": {
+        "id": "custom",
+        "name": "Outro Agente HTTP",
+        "kind": "http_agent",
+        "description": "Qualquer outro agente, script Python, CLI ou navegador usando HTTP local.",
+        "default_base_url": "http://127.0.0.1:5050",
+        "default_model": "",
+    },
+}
+
+
+def _load_agent_config():
+    default_cfg = {
+        "active_agent": "muse",
+        "custom_name": "",
+        "provider_url": "",
+        "model": "",
+        "notes": "",
+    }
+    try:
+        with open(AGENT_CONFIG_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if isinstance(data, dict):
+                default_cfg.update({k: v for k, v in data.items() if k in default_cfg})
+    except Exception:
+        pass
+    if default_cfg["active_agent"] not in AGENT_PROFILES:
+        default_cfg["active_agent"] = "muse"
+    return default_cfg
+
+
+def _save_agent_config(cfg):
+    try:
+        with open(AGENT_CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+        return True
+    except Exception:
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -365,13 +531,166 @@ def serve_render(filename):
 # Rotas do Cockpit da Cena Live (Itens 1 a 6)
 # ---------------------------------------------------------------------------
 
+_rec_lock = threading.Lock()
+_rec_state = {
+    "active": False,
+    "session_id": None,
+    "session_dir": None,
+    "frame_count": 0,
+    "started_at": 0.0,
+    "keep_frames": True,
+}
+RECORDINGS_DIR = os.path.join(RENDERS_DIR, "gravacoes")
+os.makedirs(RECORDINGS_DIR, exist_ok=True)
+
+
 @app.route("/api/scene/viewport", methods=["POST"])
 def api_scene_viewport():
     body = request.get_json(silent=True) or {}
     data, code = bridge_request("/scene/viewport", method="POST", payload=body, timeout=30.0)
     if code == 200 and data.get("ok") and data.get("image_name"):
         data["image_url"] = f"/renders/{data['image_name']}"
+        img_path = data.get("image_path") or os.path.join(RENDERS_DIR, data["image_name"])
+        with _rec_lock:
+            if _rec_state["active"] and _rec_state["session_dir"] and os.path.isfile(img_path):
+                _rec_state["frame_count"] += 1
+                n = _rec_state["frame_count"]
+                dst = os.path.join(_rec_state["session_dir"], f"frame_{n:05d}.png")
+                try:
+                    shutil.copy2(img_path, dst)
+                except Exception:
+                    pass
+                data["recording"] = {
+                    "active": True,
+                    "session_id": _rec_state["session_id"],
+                    "frame_count": n,
+                    "elapsed_sec": round(time.time() - _rec_state["started_at"], 1),
+                }
     return jsonify(data), code
+
+
+@app.route("/api/scene/record/status", methods=["GET"])
+def api_scene_record_status():
+    with _rec_lock:
+        elapsed = round(time.time() - _rec_state["started_at"], 1) if _rec_state["active"] else 0.0
+        return jsonify({
+            "ok": True,
+            "active": _rec_state["active"],
+            "session_id": _rec_state["session_id"],
+            "session_dir": _rec_state["session_dir"],
+            "frame_count": _rec_state["frame_count"],
+            "elapsed_sec": elapsed,
+            "keep_frames": _rec_state["keep_frames"],
+        })
+
+
+@app.route("/api/scene/record/start", methods=["POST"])
+def api_scene_record_start():
+    body = request.get_json(silent=True) or {}
+    keep_frames = bool(body.get("keep_frames", True))
+    with _rec_lock:
+        if _rec_state["active"]:
+            return jsonify({
+                "ok": True,
+                "active": True,
+                "session_id": _rec_state["session_id"],
+                "session_dir": _rec_state["session_dir"],
+                "frame_count": _rec_state["frame_count"],
+                "message": "Gravação já está em andamento.",
+            })
+        sid = "rec_" + datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        sdir = os.path.join(RECORDINGS_DIR, sid)
+        os.makedirs(sdir, exist_ok=True)
+        _rec_state["active"] = True
+        _rec_state["session_id"] = sid
+        _rec_state["session_dir"] = sdir
+        _rec_state["frame_count"] = 0
+        _rec_state["started_at"] = time.time()
+        _rec_state["keep_frames"] = keep_frames
+    return jsonify({
+        "ok": True,
+        "active": True,
+        "session_id": sid,
+        "session_dir": sdir,
+        "message": f"Gravação iniciada! Frames salvos em {sdir}",
+    })
+
+
+@app.route("/api/scene/record/stop", methods=["POST"])
+def api_scene_record_stop():
+    body = request.get_json(silent=True) or {}
+    req_fps = body.get("fps", "auto")
+    with _rec_lock:
+        if not _rec_state["active"]:
+            return jsonify({"ok": False, "error": "Nenhuma gravação ativa no momento."}), 400
+        sid = _rec_state["session_id"]
+        sdir = _rec_state["session_dir"]
+        frames = _rec_state["frame_count"]
+        elapsed = max(0.5, time.time() - _rec_state["started_at"])
+        keep_frames = body.get("keep_frames", _rec_state["keep_frames"])
+        _rec_state["active"] = False
+
+    if frames < 1:
+        return jsonify({
+            "ok": False,
+            "error": "Nenhum frame foi capturado durante a gravação.",
+            "session_dir": sdir,
+        }), 400
+
+    if isinstance(req_fps, (int, float)) and float(req_fps) > 0:
+        fps_used = max(1.0, min(60.0, float(req_fps)))
+    else:
+        fps_used = max(1.0, min(30.0, round(frames / elapsed, 2)))
+
+    ffmpeg_exe = shutil.which("ffmpeg")
+    if not ffmpeg_exe:
+        return jsonify({
+            "ok": True,
+            "mp4_created": False,
+            "frame_count": frames,
+            "elapsed_sec": round(elapsed, 1),
+            "session_dir": sdir,
+            "message": f"Gravação encerrada ({frames} frames). ffmpeg não encontrado para gerar MP4.",
+        })
+
+    mp4_name = f"{sid}.mp4"
+    mp4_path = os.path.join(RECORDINGS_DIR, mp4_name)
+    pattern = os.path.join(sdir, "frame_%05d.png")
+    cmd = [
+        ffmpeg_exe, "-y",
+        "-framerate", str(fps_used),
+        "-i", pattern,
+        "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+        "-c:v", "libx264",
+        "-pix_fmt", "yuv420p",
+        mp4_path,
+    ]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        if proc.returncode != 0 or not os.path.isfile(mp4_path):
+            return jsonify({
+                "ok": False,
+                "error": f"Erro ao gerar MP4: {(proc.stderr or '')[-300:]}",
+                "session_dir": sdir,
+                "frame_count": frames,
+            }), 500
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"Falha ao executar ffmpeg: {e}"}), 500
+
+    if not keep_frames:
+        shutil.rmtree(sdir, ignore_errors=True)
+
+    return jsonify({
+        "ok": True,
+        "mp4_created": True,
+        "mp4_path": mp4_path,
+        "mp4_url": f"/renders/gravacoes/{mp4_name}",
+        "session_dir": sdir if keep_frames else None,
+        "frame_count": frames,
+        "fps_used": fps_used,
+        "elapsed_sec": round(elapsed, 1),
+        "message": f"Vídeo MP4 gerado com {frames} frames ({fps_used} fps)!",
+    })
 
 
 @app.route("/api/scene/render", methods=["POST"])
@@ -447,6 +766,9 @@ def api_scene_save():
 @app.route("/api/scene/undo", methods=["POST"])
 def api_scene_undo():
     data, code = bridge_request("/op", method="POST", payload={"op": "ed.undo", "ctx": "EXEC_DEFAULT"}, timeout=10.0)
+    if not (code == 200 and data.get("ok")):
+        py = "import bpy\nw = bpy.context.window_manager.windows[0]\nwith bpy.context.temp_override(window=w):\n    bpy.ops.ed.undo()"
+        data, code = bridge_request("/exec_py", method="POST", payload={"code": py}, timeout=10.0)
     if code == 200 and data.get("ok"):
         data["message"] = "Última mudança desfeita (Ctrl+Z)."
     return jsonify(data), code
@@ -455,6 +777,9 @@ def api_scene_undo():
 @app.route("/api/scene/redo", methods=["POST"])
 def api_scene_redo():
     data, code = bridge_request("/op", method="POST", payload={"op": "ed.redo", "ctx": "EXEC_DEFAULT"}, timeout=10.0)
+    if not (code == 200 and data.get("ok")):
+        py = "import bpy\nw = bpy.context.window_manager.windows[0]\nwith bpy.context.temp_override(window=w):\n    bpy.ops.ed.redo()"
+        data, code = bridge_request("/exec_py", method="POST", payload={"code": py}, timeout=10.0)
     if code == 200 and data.get("ok"):
         data["message"] = "Mudança refeita (Ctrl+Shift+Z)."
     return jsonify(data), code
@@ -850,17 +1175,63 @@ def api_io_export():
 @app.route("/api/blender/status")
 def api_blender_status():
     data, code = bridge_request("/health", timeout=2.0)
+    versions_list = [
+        {"version": v, "exe": p, "exists": os.path.isfile(p)}
+        for v, p in BLENDER_VERSIONS.items()
+    ]
+    agent_cfg = _load_agent_config()
     if code == 200 and data.get("ok"):
         data["blender_exe"] = BLENDER_EXE
+        data["selected_version"] = SELECTED_BLENDER_VERSION
+        data["versions"] = versions_list
         data["window_open"] = True
+        data["active_agent"] = agent_cfg["active_agent"]
+        data["agent_config"] = agent_cfg
         return jsonify(data)
     return jsonify({
         "ok": True,
         "connected": False,
         "window_open": blender_janela_aberta(),
         "blender_exe": BLENDER_EXE,
+        "selected_version": SELECTED_BLENDER_VERSION,
+        "versions": versions_list,
+        "active_agent": agent_cfg["active_agent"],
+        "agent_config": agent_cfg,
         "blender_exists": os.path.isfile(BLENDER_EXE),
         "message": "Blender não conectado à ponte Live (:5051).",
+    })
+
+
+@app.route("/api/blender/versions")
+def api_blender_versions():
+    return jsonify({
+        "ok": True,
+        "selected": SELECTED_BLENDER_VERSION,
+        "versions": [
+            {"version": v, "exe": p, "exists": os.path.isfile(p)}
+            for v, p in BLENDER_VERSIONS.items()
+        ],
+    })
+
+
+@app.route("/api/blender/version", methods=["POST"])
+def api_blender_version():
+    global BLENDER_EXE, SELECTED_BLENDER_VERSION
+    body = request.get_json(silent=True) or {}
+    version = (body.get("version") or "").strip()
+    if version not in BLENDER_VERSIONS:
+        return jsonify(_enrich_error({
+            "ok": False,
+            "error": "Versão do Blender inválida. Escolha 5.1.2 ou 5.3.1.",
+        })), 400
+    _save_blender_version(version)
+    SELECTED_BLENDER_VERSION = version
+    BLENDER_EXE = get_blender_exe(version)
+    return jsonify({
+        "ok": True,
+        "selected": version,
+        "blender_exe": BLENDER_EXE,
+        "exists": os.path.isfile(BLENDER_EXE),
     })
 
 
@@ -868,9 +1239,11 @@ def api_blender_status():
 def api_blender_launch():
     body = request.get_json(silent=True) or {}
     blend_file = (body.get("filepath") or request.args.get("filepath") or "").strip().strip('"')
+    version = (body.get("version") or request.args.get("version") or "").strip() or None
+    exe = get_blender_exe(version) if version else BLENDER_EXE
 
-    if not os.path.isfile(BLENDER_EXE):
-        return jsonify(_enrich_error({"ok": False, "error": f"Blender não encontrado em: {BLENDER_EXE}"})), 404
+    if not os.path.isfile(exe):
+        return jsonify(_enrich_error({"ok": False, "error": f"Blender não encontrado em: {exe}"})), 404
 
     if blend_file and not os.path.isfile(blend_file):
         return jsonify(_enrich_error({"ok": False, "error": f"O arquivo não foi encontrado em {blend_file}."})), 404
@@ -889,11 +1262,11 @@ def api_blender_launch():
         return jsonify({
             "ok": True,
             "already_running": True,
-            "message": "Blender já está aberto e conectado ao MuseControl!",
+            "message": "O Blender já está aberto e conectado ao MuseControl. Para trocar de versão, feche o Blender e abra de novo com a outra versão.",
             "state": health,
         })
 
-    cmd = [BLENDER_EXE]
+    cmd = [exe]
     if blend_file:
         cmd.append(blend_file)
     cmd.extend(["--python", BRIDGE_SCRIPT])
@@ -980,10 +1353,11 @@ def api_blender_exec_py():
 # Rotas do Blender Headless (CLI: blender -b) - funciona com Blender FECHADO
 # ---------------------------------------------------------------------------
 
-def _run_blender_cli(args, timeout=120):
-    if not os.path.isfile(BLENDER_EXE):
-        return _enrich_error({"ok": False, "error": f"Blender não encontrado em: {BLENDER_EXE}"})
-    cmd = [BLENDER_EXE, "-b"] + args
+def _run_blender_cli(args, timeout=120, exe=None):
+    blender_exe = exe or BLENDER_EXE
+    if not os.path.isfile(blender_exe):
+        return _enrich_error({"ok": False, "error": f"Blender não encontrado em: {blender_exe}"})
+    cmd = [blender_exe, "-b"] + args
     t0 = time.perf_counter()
     try:
         proc = subprocess.run(
@@ -1251,6 +1625,408 @@ def blender_cli_legacy():
         first_line = res.get("stdout", "").splitlines()[0] if res.get("stdout") else "Blender OK"
         return jsonify({"status": f"Blender CLI pronto: {first_line}"})
     return jsonify({"status": res.get("friendly_error") or res.get("error", "Erro no Blender CLI")}), 500
+
+
+@app.route("/api/agent/config", methods=["GET"])
+def api_agent_config_get():
+    cfg = _load_agent_config()
+    return jsonify({
+        "ok": True,
+        "config": cfg,
+        "profiles": list(AGENT_PROFILES.values()),
+        "endpoints": {
+            "ponte_url": f"http://127.0.0.1:{SERVER_PORT}",
+            "blender_bridge_url": BLENDER_BRIDGE_URL,
+        },
+    })
+
+
+@app.route("/api/agent/config", methods=["POST"])
+def api_agent_config_set():
+    body = request.get_json(silent=True) or {}
+    cfg = _load_agent_config()
+    agent_id = (body.get("active_agent") or cfg["active_agent"]).strip().lower()
+    if agent_id not in AGENT_PROFILES:
+        return jsonify(_enrich_error({
+            "ok": False,
+            "error": f"Agente inválido '{agent_id}'. Opções: {', '.join(AGENT_PROFILES.keys())}.",
+        })), 400
+    cfg["active_agent"] = agent_id
+    for field in ("custom_name", "provider_url", "model", "notes"):
+        if field in body and body[field] is not None:
+            cfg[field] = str(body[field]).strip()
+    _save_agent_config(cfg)
+    return jsonify({
+        "ok": True,
+        "config": cfg,
+        "profile": AGENT_PROFILES[agent_id],
+        "message": f"Agente ativo definido para: {AGENT_PROFILES[agent_id]['name']}",
+    })
+
+
+@app.route("/api/agent/guide", methods=["GET"])
+def api_agent_guide():
+    cfg = _load_agent_config()
+    base = f"http://127.0.0.1:{SERVER_PORT}"
+    routes = [
+        {"method": "GET", "path": "/api/blender/status", "desc": "Verifica se o Blender está conectado, versão ativa (5.1.2/5.3.1), objetos e agente atual."},
+        {"method": "POST", "path": "/api/blender/launch", "desc": "Abre o Blender já conectado na ponte :5051 (opcional: {\"version\": \"5.1.2\" | \"5.3.1\"})."},
+        {"method": "POST", "path": "/api/scene/viewport", "desc": "Captura foto da viewport ou câmera: {\"width\": 640, \"height\": 360, \"use_camera\": false}."},
+        {"method": "POST", "path": "/api/scene/render", "desc": "Renderiza a cena: {\"percentage\": 50}."},
+        {"method": "POST", "path": "/api/blender/exec_py", "desc": "Executa Python (bpy) ao vivo na thread principal do Blender: {\"code\": \"...\"}."},
+        {"method": "POST", "path": "/api/blender/op", "desc": "Dispara qualquer operador bpy.ops: {\"op\": \"mesh.primitive_cube_add\", \"params\": {\"size\": 2}}."},
+        {"method": "POST", "path": "/api/scene/select", "desc": "Seleciona objeto: {\"name\": \"Cube\"}."},
+        {"method": "POST", "path": "/api/scene/transform", "desc": "Move/gira/escala objeto: {\"name\": \"Cube\", \"location\": [0,0,1]}."},
+        {"method": "POST", "path": "/api/scene/save", "desc": "Salva o arquivo .blend atual."},
+        {"method": "GET", "path": "/api/agent/config", "desc": "Lê qual agente está selecionado no painel."},
+    ]
+    prompt_text = (
+        f"Você está conectado ao MuseControl-Blender local em {base} (ponte Blender em {BLENDER_BRIDGE_URL}).\n"
+        f"Use requisições HTTP JSON para operar o Blender ao vivo com as mesmas rotas que o Muse usa:\n"
+        f"- GET  {base}/api/blender/status (checar conexão, cena e versão 5.1.2/5.3.1)\n"
+        f"- POST {base}/api/scene/viewport {{\"width\":640,\"height\":360,\"use_camera\":false}} (ver a viewport)\n"
+        f"- POST {base}/api/blender/exec_py {{\"code\":\"import bpy; ...\"}} (rodar Python bpy no Blender ao vivo)\n"
+        f"- POST {base}/api/blender/op {{\"op\":\"mesh.primitive_cube_add\",\"params\":{{}}}} (chamar operadores)\n"
+        f"- POST {base}/api/scene/transform / /api/scene/select / /api/scene/save\n"
+        f"Sempre após alterar a cena, chame POST {base}/api/scene/viewport para conferir o resultado visual."
+    )
+    return jsonify({
+        "ok": True,
+        "ponte_url": base,
+        "blender_bridge_url": BLENDER_BRIDGE_URL,
+        "active_agent": cfg["active_agent"],
+        "routes": routes,
+        "prompt_template": prompt_text,
+    })
+
+
+@app.route("/api/studio/turntable", methods=["POST"])
+def api_studio_turntable():
+    body = request.get_json(silent=True) or {}
+    steps = max(8, min(72, int(body.get("steps", 24))))
+    fps = max(4, min(30, int(body.get("fps", 12))))
+    use_camera = bool(body.get("use_camera", False))
+
+    sid = "turntable_" + datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    sdir = os.path.join(RECORDINGS_DIR, sid)
+    os.makedirs(sdir, exist_ok=True)
+
+    # Salva rotação atual da viewport e garante restauração no final
+    setup_code = """
+import bpy, math
+from mathutils import Euler
+_tt_orig_rot = None
+_tt_r3d = None
+for area in bpy.context.screen.areas:
+    if area.type == 'VIEW_3D':
+        for sp in area.spaces:
+            if sp.type == 'VIEW_3D':
+                _tt_r3d = sp.region_3d
+                _tt_orig_rot = _tt_r3d.view_rotation.copy()
+                break
+        break
+bpy.app.driver_namespace['_tt_orig_rot'] = _tt_orig_rot
+"""
+    bridge_request("/exec_py", method="POST", payload={"code": setup_code}, timeout=10.0)
+
+    angle_step = 360.0 / steps
+    captured = 0
+    try:
+        for i in range(steps):
+            rot_code = f"""
+import bpy, math
+from mathutils import Quaternion, Vector
+for area in bpy.context.screen.areas:
+    if area.type == 'VIEW_3D':
+        for sp in area.spaces:
+            if sp.type == 'VIEW_3D':
+                r3d = sp.region_3d
+                orig = bpy.app.driver_namespace.get('_tt_orig_rot')
+                if orig is not None:
+                    q = Quaternion(Vector((0, 0, 1)), math.radians({i * angle_step}))
+                    r3d.view_rotation = q @ orig
+                break
+        break
+"""
+            bridge_request("/exec_py", method="POST", payload={"code": rot_code}, timeout=10.0)
+            vdata, vcode = bridge_request("/scene/viewport", method="POST", payload={"width": 640, "height": 360, "use_camera": use_camera}, timeout=20.0)
+            if vcode == 200 and vdata.get("ok"):
+                img_path = vdata.get("image_path") or os.path.join(RENDERS_DIR, vdata.get("image_name", ""))
+                if os.path.isfile(img_path):
+                    captured += 1
+                    shutil.copy2(img_path, os.path.join(sdir, f"frame_{captured:05d}.png"))
+    finally:
+        restore_code = """
+import bpy
+orig = bpy.app.driver_namespace.pop('_tt_orig_rot', None)
+if orig is not None:
+    for area in bpy.context.screen.areas:
+        if area.type == 'VIEW_3D':
+            for sp in area.spaces:
+                if sp.type == 'VIEW_3D':
+                    sp.region_3d.view_rotation = orig
+                    break
+            break
+"""
+        bridge_request("/exec_py", method="POST", payload={"code": restore_code}, timeout=10.0)
+
+    if captured < 2:
+        return jsonify({"ok": False, "error": "Não foi possível capturar frames suficientes. O Blender está conectado?"}), 500
+
+    ffmpeg_exe = shutil.which("ffmpeg")
+    if not ffmpeg_exe:
+        return jsonify({"ok": True, "mp4_created": False, "frame_count": captured, "session_dir": sdir, "message": "Frames capturados, mas ffmpeg não encontrado."})
+
+    mp4_name = f"{sid}.mp4"
+    mp4_path = os.path.join(RECORDINGS_DIR, mp4_name)
+    cmd = [
+        ffmpeg_exe, "-y",
+        "-framerate", str(fps),
+        "-i", os.path.join(sdir, "frame_%05d.png"),
+        "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+        "-c:v", "libx264",
+        "-pix_fmt", "yuv420p",
+        mp4_path,
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if proc.returncode != 0 or not os.path.isfile(mp4_path):
+        return jsonify({"ok": False, "error": f"Erro ao gerar MP4: {(proc.stderr or '')[-300:]}"}), 500
+
+    return jsonify({
+        "ok": True,
+        "mp4_created": True,
+        "mp4_path": mp4_path,
+        "mp4_url": f"/renders/gravacoes/{mp4_name}",
+        "frame_count": captured,
+        "fps_used": fps,
+        "message": f"Turntable 360° gerado com {captured} frames!",
+    })
+
+
+def _list_ollama_models(base_url="http://127.0.0.1:11434"):
+    models = []
+    try:
+        req = urllib.request.Request(f"{base_url.rstrip('/')}/api/tags", method="GET")
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            for m in data.get("models") or []:
+                name = m.get("name") or m.get("model")
+                if name:
+                    models.append({"id": name, "label": f"{name} (Instalado)"})
+    except Exception:
+        pass
+    if not models:
+        try:
+            proc = subprocess.run(["ollama", "list"], capture_output=True, text=True, timeout=4)
+            if proc.returncode == 0:
+                for line in proc.stdout.splitlines()[1:]:
+                    parts = line.split()
+                    if parts:
+                        models.append({"id": parts[0], "label": f"{parts[0]} (Instalado)"})
+        except Exception:
+            pass
+    return models
+
+
+@app.route("/api/agent/models", methods=["GET"])
+def api_agent_models():
+    provider = (request.args.get("provider") or "ollama").strip().lower()
+    base_url = (request.args.get("base_url") or "").strip()
+    api_key = (request.args.get("api_key") or request.headers.get("X-Api-Key") or "").strip()
+
+    if provider == "ollama":
+        models = _list_ollama_models(base_url or "http://127.0.0.1:11434")
+        source = "live" if models else "fallback"
+        if not models:
+            models = [
+                {"id": "qwen2.5-coder:3b", "label": "qwen2.5-coder:3b (sugerido)"},
+                {"id": "qwen2.5:7b", "label": "qwen2.5:7b (sugerido)"},
+                {"id": "llama3.1:8b", "label": "llama3.1:8b (sugerido)"},
+            ]
+        return jsonify({"ok": True, "provider": provider, "source": source, "models": models})
+
+    if provider == "freellmapi":
+        return jsonify({
+            "ok": True,
+            "provider": provider,
+            "source": "preset",
+            "models": [{"id": "free", "label": "Free Auto (Padrão Recomendado)"}],
+        })
+
+    if provider == "gemini":
+        models = [
+            {"id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash (Free / Rápido)"},
+            {"id": "gemini-2.5-pro", "label": "Gemini 2.5 Pro (Avançado)"},
+            {"id": "gemini-2.0-flash", "label": "Gemini 2.0 Flash"},
+        ]
+        if api_key:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models?key={urllib.parse.quote(api_key)}"
+                with urllib.request.urlopen(urllib.request.Request(url), timeout=4) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    live = []
+                    for m in data.get("models") or []:
+                        if "generateContent" in (m.get("supportedGenerationMethods") or []):
+                            mid = (m.get("name") or "").replace("models/", "")
+                            if mid:
+                                live.append({"id": mid, "label": m.get("displayName") or mid})
+                    if live:
+                        models = live[:25]
+            except Exception:
+                pass
+        return jsonify({"ok": True, "provider": provider, "source": "preset", "models": models})
+
+    if provider == "openrouter":
+        curated = [
+            {"id": "meta-llama/llama-3.3-70b-instruct:free", "label": "Llama 3.3 70B Instruct (:free)"},
+            {"id": "qwen/qwen-2.5-coder-32b-instruct:free", "label": "Qwen 2.5 Coder 32B (:free)"},
+            {"id": "google/gemini-2.0-flash-exp:free", "label": "Gemini 2.0 Flash Exp (:free)"},
+            {"id": "deepseek/deepseek-chat-v3-0324:free", "label": "DeepSeek V3 (:free)"},
+            {"id": "mistralai/mistral-small-3.1-24b-instruct:free", "label": "Mistral Small 3.1 24B (:free)"},
+            {"id": "openai/gpt-4o-mini", "label": "GPT-4o Mini (Pago)"},
+        ]
+        seen = {m["id"] for m in curated}
+        try:
+            req = urllib.request.Request("https://openrouter.ai/api/v1/models", method="GET")
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                for m in data.get("data") or []:
+                    mid = m.get("id") or ""
+                    if mid.endswith(":free") and mid not in seen:
+                        curated.append({"id": mid, "label": f"{m.get('name') or mid} (:free)"})
+                        seen.add(mid)
+                        if len(curated) >= 25:
+                            break
+        except Exception:
+            pass
+        return jsonify({"ok": True, "provider": provider, "source": "curated+live", "models": curated})
+
+    if provider == "claude":
+        return jsonify({
+            "ok": True,
+            "provider": provider,
+            "source": "preset",
+            "models": [
+                {"id": "claude-sonnet", "label": "Claude Sonnet"},
+                {"id": "claude-opus", "label": "Claude Opus"},
+                {"id": "claude-haiku", "label": "Claude Haiku"},
+            ],
+        })
+
+    prof = AGENT_PROFILES.get(provider)
+    default_m = prof.get("default_model") if prof else ""
+    models = [{"id": default_m, "label": default_m}] if default_m else []
+    return jsonify({"ok": True, "provider": provider, "source": "preset", "models": models})
+
+
+@app.route("/api/agent/chat", methods=["POST"])
+def api_agent_chat():
+    body = request.get_json(silent=True) or {}
+    message = (body.get("message") or "").strip()
+    if not message:
+        return jsonify({"ok": False, "error": "Digite uma mensagem para a IA."}), 400
+
+    provider = (body.get("provider") or "ollama").strip().lower()
+    model = (body.get("model") or "").strip()
+    base_url = (body.get("base_url") or "").strip().rstrip("/")
+    api_key = (body.get("api_key") or "").strip()
+
+    st_data, st_code = bridge_request("/health", timeout=2.0)
+    scene_ctx = ""
+    if st_code == 200 and st_data.get("ok"):
+        scene_ctx = (
+            f"Cena atual: arquivo={st_data.get('filename')}, objetos={st_data.get('object_count')}, "
+            f"selecionado={st_data.get('active_object')}, frame={st_data.get('frame_current')}, "
+            f"engine={st_data.get('render_engine')}."
+        )
+    else:
+        scene_ctx = "Blender ainda não está conectado."
+
+    sys_prompt = (
+        "Você é um assistente de Blender 5.1+ integrado ao MuseControl. "
+        "Responda em português curto e objetivo. Quando precisar alterar a cena no Blender, "
+        "inclua UM bloco ```python ... ``` com código bpy válido e seguro para rodar na thread principal.\n"
+        + scene_ctx
+    )
+
+    reply_text = ""
+    try:
+        if provider == "ollama":
+            b_url = base_url or "http://127.0.0.1:11434"
+            mdl = model
+            if not mdl:
+                installed = _list_ollama_models(b_url)
+                mdl = installed[0]["id"] if installed else "qwen2.5-coder:3b"
+            url = b_url + "/api/chat"
+            payload = {
+                "model": mdl,
+                "stream": False,
+                "messages": [
+                    {"role": "system", "content": sys_prompt},
+                    {"role": "user", "content": message},
+                ],
+            }
+            req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+                reply_text = (res.get("message") or {}).get("content", "")
+        elif provider == "openrouter":
+            url = (base_url or "https://openrouter.ai/api/v1") + "/chat/completions"
+            mdl = model or "meta-llama/llama-3.3-70b-instruct:free"
+            headers = {"Content-Type": "application/json"}
+            if api_key:
+                headers["Authorization"] = f"Bearer {api_key}"
+            payload = {
+                "model": mdl,
+                "messages": [
+                    {"role": "system", "content": sys_prompt},
+                    {"role": "user", "content": message},
+                ],
+            }
+            req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+                choices = res.get("choices") or []
+                reply_text = ((choices[0].get("message") or {}).get("content", "")) if choices else ""
+        elif provider == "gemini":
+            if not api_key:
+                return jsonify({"ok": False, "error": "Informe a API Key do Google AI Studio (Gemini) para usar este provedor."}), 400
+            mdl = model or "gemini-2.5-flash"
+            b_url = base_url or "https://generativelanguage.googleapis.com/v1beta"
+            url = f"{b_url}/models/{urllib.parse.quote(mdl)}:generateContent?key={urllib.parse.quote(api_key)}"
+            payload = {
+                "contents": [
+                    {"role": "user", "parts": [{"text": f"{sys_prompt}\n\nUsuário: {message}"}]}
+                ]
+            }
+            req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+                cands = res.get("candidates") or []
+                parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+                reply_text = "".join(p.get("text", "") for p in parts)
+        elif provider == "freellmapi":
+            url = base_url or "https://apifreellm.com/api/chat"
+            payload = {"message": f"{sys_prompt}\n\nUsuário: {message}"}
+            req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+                reply_text = res.get("response") or res.get("reply") or res.get("message") or json.dumps(res, ensure_ascii=False)
+        else:
+            return jsonify({"ok": False, "error": f"Provedor '{provider}' não suportado no chat embutido."}), 400
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"Erro ao consultar {provider}: {e}"}), 502
+
+    code_match = re.search(r"```(?:python)?\s*\n([\s\S]*?)```", reply_text, re.IGNORECASE)
+    extracted_code = code_match.group(1).strip() if code_match else ""
+
+    return jsonify({
+        "ok": True,
+        "provider": provider,
+        "model": model,
+        "reply": reply_text,
+        "code": extracted_code,
+    })
 
 
 if __name__ == "__main__":

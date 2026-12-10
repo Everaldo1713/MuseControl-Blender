@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MuseControl v2 - Painel do Blender 5.1.2</title>
+    <title>MuseControl v2 - Painel do Blender</title>
     <style>
         :root {
             --bg: #181818;
@@ -685,17 +685,190 @@
             margin-bottom: 8px;
         }
         .pbr-grid label { color: var(--muted); font-size: 12px; }
+
+        /* Viewport única: encaixada no lugar original ou destacada (flutuando) */
+        .viewport-dock-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .viewport-dock-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+            padding: 6px 10px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+        .viewport-dock-wrap.floating {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            width: 390px;
+            max-width: calc(100vw - 36px);
+            z-index: 9990;
+            background: rgba(15, 23, 42, 0.97);
+            border: 1px solid #38bdf8;
+            border-radius: 12px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+            padding: 8px;
+            transition: width 0.18s ease;
+        }
+        .viewport-dock-wrap.floating.expanded { width: 560px; }
+        .viewport-dock-wrap.floating.minimized #viewport-frame,
+        .viewport-dock-wrap.floating.minimized .preview-meta { display: none; }
+        .viewport-dock-wrap.floating .viewport-dock-header {
+            background: #1e293b;
+            cursor: move;
+            user-select: none;
+        }
+        .viewport-dock-wrap:not(.floating) .pip-float-only { display: none; }
+        .viewport-dock-placeholder {
+            display: none;
+            padding: 18px 12px;
+            border: 1px dashed #38bdf8;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.6);
+            text-align: center;
+            font-size: 12px;
+            color: #cbd5e1;
+            gap: 8px;
+            flex-direction: column;
+            align-items: center;
+        }
+        .viewport-dock-placeholder.show { display: flex; }
+        .pip-title { display: flex; align-items: center; gap: 6px; color: #f8fafc; font-weight: 600; }
+        .pip-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #64748b;
+            display: inline-block;
+        }
+        .pip-dot.live { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+        .pip-header-btns { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+        .pip-header-btns button, .pip-header-btns select {
+            padding: 3px 7px;
+            font-size: 11px;
+            min-height: unset;
+        }
+
+        /* Modal de Conexão de Outros Agentes HTTP */
+        .agent-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.78);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .agent-modal-backdrop.open { display: flex; }
+        .agent-modal {
+            width: min(760px, 100%);
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+        }
+        .agent-modal h2 { margin-top: 0; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+        .agent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 10px 0; }
+        .agent-field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+        .agent-field input, .agent-field select, .agent-modal textarea { width: 100%; box-sizing: border-box; }
+        .agent-prompt-box {
+            width: 100%;
+            min-height: 150px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            background: #020617;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px;
+        }
+        /* Comparador Antes/Depois (Estúdio Pro) */
+        .ba-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #020617;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            overflow: hidden;
+            user-select: none;
+        }
+        .ba-wrap img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            pointer-events: none;
+        }
+        .ba-divider {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 2px;
+            background: #38bdf8;
+            box-shadow: 0 0 8px #38bdf8;
+            pointer-events: none;
+        }
+        .chat-box-log {
+            max-height: 220px;
+            overflow-y: auto;
+            background: #020617;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .chat-msg { padding: 7px 10px; border-radius: 8px; line-height: 1.4; white-space: pre-wrap; }
+        .chat-msg.user { background: #1e293b; color: #f8fafc; align-self: flex-end; max-width: 88%; }
+        .chat-msg.ai { background: #0f172a; border: 1px solid #334155; color: #cbd5e1; align-self: flex-start; max-width: 94%; }
     </style>
 </head>
 <body>
 
 <header>
     <div class="brand">
-        <h1>MuseControl v8 // Blender 5.1.2</h1>
+        <h1>MuseControl v8 // Blender <span id="lbl-blender-version">5.1.2</span></h1>
         <span id="conn-badge" class="badge offline">● Verificando...</span>
     </div>
     <div class="header-actions">
+        <label for="sel-blender-version" style="color: var(--muted); font-size: 12px;">Versão do Blender:</label>
+        <select id="sel-blender-version" style="min-width:210px;" onchange="trocarVersaoBlender()">
+            <option value="5.1.2">Blender 5.1.2 (projetos antigos)</option>
+            <option value="5.3.1">Blender 5.3.1 (NeDO)</option>
+        </select>
         <button id="btn-launch-blender" class="primary" onclick="abrirBlender()">🚀 Abrir Blender 5.1.2 (Conectado)</button>
+        <label for="sel-agent" style="color: var(--muted); font-size: 12px;">Agente:</label>
+        <select id="sel-agent" style="min-width:170px;" onchange="trocarAgenteRapido()">
+            <option value="muse">🤖 Muse (Padrão)</option>
+            <option value="antigravity">🚀 Antigravity</option>
+            <option value="openclaw">🦞 OpenClaw</option>
+            <option value="kilo">⚡ Kilo Code</option>
+            <option value="claude">🧠 Claude</option>
+            <option value="gemini">✨ Gemini (AI Studio)</option>
+            <option value="freellmapi">🆓 FreeLLMAPI</option>
+            <option value="ollama">🦙 Ollama (Local)</option>
+            <option value="openrouter">🌐 OpenRouter</option>
+            <option value="custom">🔌 Outro Agente HTTP</option>
+        </select>
+        <button onclick="abrirModalAgente()" title="Configurar e copiar rotas HTTP para outro agente">🔌 Conectar Agente</button>
         <button onclick="focarBlender()">🪟 Focar Blender</button>
         <button class="green" onclick="salvarProjetoRapido()">💾 Salvar Projeto</button>
         <button onclick="desfazer()">↩️ Desfazer</button>
@@ -716,6 +889,7 @@
     <span>Animação: <strong id="st-action">-</strong></span>
     <span>Frame: <strong id="st-frame">-</strong></span>
     <span>Engine: <strong id="st-engine">-</strong></span>
+    <span>Agente: <strong id="st-agent">Muse (Padrão)</strong></span>
 </div>
 
 <!-- Banner de erro claro em português (Item 9) -->
@@ -752,6 +926,7 @@
     <button class="tab-btn" data-tab="tab-mat" onclick="trocarAba('tab-mat', this)">🎨 Material &amp; Textura</button>
     <button class="tab-btn" data-tab="tab-catalog" onclick="trocarAba('tab-catalog', this)">⚡ Catálogo Universal</button>
     <button class="tab-btn" data-tab="tab-tools" onclick="trocarAba('tab-tools', this)">🧭 Funções PT-BR &amp; Receitas</button>
+    <button class="tab-btn" data-tab="tab-studio" onclick="trocarAba('tab-studio', this)">✨ Estúdio Pro</button>
     <button class="tab-btn" data-tab="tab-io" onclick="trocarAba('tab-io', this)">📦 Importar &amp; Exportar</button>
     <button class="tab-btn muse-only" data-tab="tab-menus" onclick="trocarAba('tab-menus', this)">📋 Menus do Blender</button>
     <button class="tab-btn" data-tab="tab-dir" onclick="trocarAba('tab-dir', this)">📁 DIR (Pastas)</button>
@@ -784,14 +959,69 @@
                         <button class="green" id="btn-live-render" onclick="renderizarLive()">🖼️ Renderizar com Miniatura</button>
                     </div>
 
-                    <div class="preview-frame" id="viewport-frame">
-                        <div class="preview-placeholder">
-                            Clique em <strong>"📷 Foto da Viewport"</strong> para ver a cena atual do Blender aqui.
+                    <div id="viewport-dock-anchor">
+                        <div id="viewport-dock-placeholder" class="viewport-dock-placeholder">
+                            <span>📌 A viewport ao vivo está <strong>flutuando na tela</strong> para você acompanhar em qualquer aba.</span>
+                            <button type="button" class="cyan" onclick="alternarDestacarViewport()">↩️ Encaixar Viewport de volta aqui</button>
+                        </div>
+                        <div id="viewport-dock-wrap" class="viewport-dock-wrap">
+                            <div id="pip-drag-handle" class="viewport-dock-header" title="Quando destacada, arraste por aqui para mover">
+                                <div class="pip-title">
+                                    <span id="pip-dot" class="pip-dot"></span>
+                                    <span>🎥 Ao Vivo</span>
+                                    <span id="pip-agent-tag" style="font-size:11px; color:#38bdf8; font-weight:500;">(Muse)</span>
+                                    <span id="pip-status-txt" style="font-size:11px; color:#94a3b8; font-weight:400;">Offline</span>
+                                </div>
+                                <div class="pip-header-btns">
+                                    <select id="pip-mode" onchange="capturarViewportPip()" title="Origem da imagem ao vivo">
+                                        <option value="viewport">📷 Viewport</option>
+                                        <option value="camera">🎥 Câmera</option>
+                                    </select>
+                                    <select id="pip-interval" onchange="reiniciarLiveViewportLoop()" title="Frequência de atualização automática">
+                                        <option value="200" selected>⚡ Tempo Real</option>
+                                        <option value="500">🚀 0.5s</option>
+                                        <option value="1000">⚡ 1s</option>
+                                        <option value="2000">2s</option>
+                                        <option value="3000">3s</option>
+                                        <option value="5000">5s</option>
+                                        <option value="10000">10s</option>
+                                        <option value="0">⏸️ Pausado</option>
+                                    </select>
+                                    <button type="button" onclick="capturarViewportPip()" title="Atualizar agora">🔄</button>
+                                    <select id="rec-fps-mode" title="Velocidade do vídeo MP4 ao parar">
+                                        <option value="auto" selected>⏱️ Vel. Real</option>
+                                        <option value="12">⏩ Timelapse 12fps</option>
+                                        <option value="24">⏩ Timelapse 24fps</option>
+                                    </select>
+                                    <button type="button" id="btn-rec-toggle" onclick="alternarGravacaoViewport()" title="Gravar sequência de fotos e gerar vídeo MP4">🔴 Gravar</button>
+                                    <button type="button" class="pip-float-only" id="pip-size-btn" onclick="alternarTamanhoPip()" title="Aumentar/Diminuir">⤢</button>
+                                    <button type="button" class="pip-float-only" id="pip-min-btn" onclick="alternarMinimizarPip()" title="Minimizar/Expandir">_</button>
+                                    <button type="button" id="btn-dock-toggle" class="cyan" onclick="alternarDestacarViewport()" title="Destacar para flutuar sobre todas as abas">📌 Destacar</button>
+                                </div>
+                            </div>
+                            <div class="preview-frame" id="viewport-frame">
+                                <div class="preview-placeholder">
+                                    Clique em <strong>"📷 Foto da Viewport"</strong> para ver a cena atual do Blender aqui.
+                                </div>
+                            </div>
+                            <div class="preview-meta">
+                                <span id="viewport-meta">Aguardando primeira captura...</span>
+                                <span id="viewport-path"></span>
+                            </div>
+                            <div id="rec-result-box" style="display:none; font-size:11px; padding:6px 8px; border-radius:8px; background:#020617; border:1px solid #334155; color:#cbd5e1;"></div>
                         </div>
                     </div>
-                    <div class="preview-meta">
-                        <span id="viewport-meta">Aguardando primeira captura...</span>
-                        <span id="viewport-path"></span>
+
+                    <div class="input-row" style="margin-top:8px;">
+                        <span style="font-size:11px; color:var(--muted);">🧭 Visão 3D:</span>
+                        <button type="button" class="sm" onclick="navegarViewport3D('front')">Frente</button>
+                        <button type="button" class="sm" onclick="navegarViewport3D('right')">Lado</button>
+                        <button type="button" class="sm" onclick="navegarViewport3D('top')">Topo</button>
+                        <button type="button" class="sm" onclick="navegarViewport3D('orbit_left')">↺ -15°</button>
+                        <button type="button" class="sm" onclick="navegarViewport3D('orbit_right')">↻ +15°</button>
+                        <button type="button" class="sm" onclick="navegarViewport3D('zoom_in')">🔍+</button>
+                        <button type="button" class="sm" onclick="navegarViewport3D('zoom_out')">🔍-</button>
+                        <button type="button" class="sm cyan" onclick="navegarViewport3D('frame_selected')">🎯 Enquadrar</button>
                     </div>
 
                     <div id="live-render-box" class="render-thumb-box" style="display:none;">
@@ -944,7 +1174,7 @@
                         <div class="preview-placeholder">Conecte o Blender para listar todas as animações do projeto.</div>
                     </div>
                     <div class="input-row" style="margin-bottom:0;">
-                        <input type="text" id="new-action-name" placeholder="Nome de nova animação (ex: Sapo_Pulo_02)" onkeydown="if(event.key==='Enter') criarNovaAnimacao()">
+                        <input type="text" id="new-action-name" autocomplete="off" placeholder="Nome de nova animação (ex: Sapo_Pulo_02)" onkeydown="if(event.key==='Enter') criarNovaAnimacao()">
                         <button class="cyan" onclick="criarNovaAnimacao()">➕ Nova Animação</button>
                     </div>
                 </div>
@@ -1598,6 +1828,135 @@ print("Objetos na cena:", [o.name for o in bpy.data.objects])
             <pre id="raw-json">{}</pre>
         </details>
     </div>
+    <!-- ======================== ABA NOVA: ✨ ESTÚDIO PRO ======================== -->
+    <section id="tab-studio" class="tab-panel">
+        <div class="cockpit-grid">
+            <!-- COLUNA ESQUERDA: NAVEGAÇÃO 3D, ILUMINAÇÃO, TURNTABLE -->
+            <div>
+                <div class="card">
+                    <h2><span>🧭 1. Navegação 3D pelo Painel</span><span class="subhint">Gire e aproxime sem sair do navegador</span></h2>
+                    <div class="input-row">
+                        <button onclick="navegarViewport3D('front')">⬆️ Frente</button>
+                        <button onclick="navegarViewport3D('back')">⬇️ Trás</button>
+                        <button onclick="navegarViewport3D('right')">➡️ Direita</button>
+                        <button onclick="navegarViewport3D('left')">⬅️ Esquerda</button>
+                        <button onclick="navegarViewport3D('top')">🔝 Topo</button>
+                        <button onclick="navegarViewport3D('persp')">🧊 Perspectiva</button>
+                    </div>
+                    <div class="input-row">
+                        <button class="cyan" onclick="navegarViewport3D('orbit_left')">↺ Girar -15°</button>
+                        <button class="cyan" onclick="navegarViewport3D('orbit_right')">↻ Girar +15°</button>
+                        <button onclick="navegarViewport3D('orbit_up')">🔼 Subir 15°</button>
+                        <button onclick="navegarViewport3D('orbit_down')">🔽 Descer 15°</button>
+                        <button onclick="navegarViewport3D('zoom_in')">🔍 Zoom +</button>
+                        <button onclick="navegarViewport3D('zoom_out')">🔍 Zoom -</button>
+                        <button class="green" onclick="navegarViewport3D('frame_selected')">🎯 Enquadrar Selecionado</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><span>💡 2. Estúdio de Iluminação 1-Clique</span><span class="subhint">Presets prontos de luz e fundo (World)</span></h2>
+                    <div class="input-row">
+                        <button class="primary" onclick="aplicarLuzEstudio('three_point')">💡 Estúdio 3 Pontos</button>
+                        <button class="cyan" onclick="aplicarLuzEstudio('sunset')">🌅 Pôr do Sol</button>
+                        <button style="background:#7e22ce; border-color:#a855f7;" onclick="aplicarLuzEstudio('neon')">🌆 Neon Cyberpunk</button>
+                    </div>
+                    <div class="input-row">
+                        <button onclick="aplicarLuzEstudio('world_bright')">⬜ Fundo Claro</button>
+                        <button onclick="aplicarLuzEstudio('world_dark')">🌑 Fundo Escuro</button>
+                        <button class="danger" onclick="aplicarLuzEstudio('clear_lights')">🧹 Remover Luzes Estúdio</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><span>🌀 3. Turntable 360° (Vídeo MP4)</span><span class="subhint">Gira 360° e gera vídeo pronto</span></h2>
+                    <div class="input-row">
+                        <select id="tt-steps">
+                            <option value="24" selected>24 quadros (Rápido)</option>
+                            <option value="36">36 quadros (Suave)</option>
+                            <option value="48">48 quadros (Ultra)</option>
+                        </select>
+                        <select id="tt-fps">
+                            <option value="12" selected>12 fps</option>
+                            <option value="18">18 fps</option>
+                            <option value="24">24 fps</option>
+                        </select>
+                        <button type="button" class="green" id="btn-turntable" onclick="gerarTurntable360()">🎬 Gerar Vídeo 360° MP4</button>
+                    </div>
+                    <div id="tt-result-box" style="display:none; font-size:12px; padding:8px; border-radius:8px; background:#020617; border:1px solid #334155; color:#cbd5e1;"></div>
+                </div>
+
+                <div class="card">
+                    <h2><span>🧥 4. Física Rápida (Tecido, Quicar &amp; Vento)</span><span class="subhint">Aplica no objeto selecionado</span></h2>
+                    <div class="input-row">
+                        <button class="primary" onclick="aplicarFisicaRapida('rigid_active')">🏀 Quicar (Rigid Body Ativo)</button>
+                        <button onclick="aplicarFisicaRapida('rigid_passive')">🧱 Chão / Parede (Passivo)</button>
+                    </div>
+                    <div class="input-row">
+                        <button class="cyan" onclick="aplicarFisicaRapida('cloth')">🧥 Tecido / Capa (Cloth)</button>
+                        <button onclick="aplicarFisicaRapida('collision')">🛡️ Colisão (para Tecido)</button>
+                        <button onclick="aplicarFisicaRapida('wind')">💨 Adicionar Vento</button>
+                    </div>
+                    <div class="input-row">
+                        <button class="green" onclick="aplicarFisicaRapida('play')">▶️ Simular (Play/Pause)</button>
+                        <button onclick="aplicarFisicaRapida('reset')">⏮️ Voltar Frame 1</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLUNA DIREITA: ANTES/DEPOIS + CHAT IA EMBUTIDO -->
+            <div>
+                <div class="card">
+                    <h2><span>↔️ 5. Comparador Antes / Depois</span><span class="subhint">Compare edições da IA ou materiais</span></h2>
+                    <div class="input-row">
+                        <button type="button" class="cyan" onclick="salvarFotoAntes()">📸 Salvar "Antes"</button>
+                        <button type="button" class="green" onclick="capturarFotoDepois()">📸 Capturar "Depois"</button>
+                        <span id="ba-status" class="subhint">Salve uma foto "Antes" para comparar.</span>
+                    </div>
+                    <div class="ba-wrap" id="ba-wrap">
+                        <img id="ba-before-img" alt="Antes" style="display:none;">
+                        <img id="ba-after-img" alt="Depois" style="display:none; clip-path: inset(0 0 0 50%);">
+                        <div class="ba-divider" id="ba-divider" style="display:none;"></div>
+                    </div>
+                    <div style="margin-top:8px;">
+                        <input type="range" id="ba-slider" min="0" max="100" value="50" oninput="atualizarSliderAntesDepois(this.value)" style="width:100%;">
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><span>🤖 6. Chat IA Embutido (Direto no Painel)</span><span class="subhint">Ollama • Gemini • FreeLLMAPI • OpenRouter</span></h2>
+                    <div class="input-row">
+                        <select id="chat-provider" onchange="atualizarDefaultsChatIA()">
+                            <option value="ollama" selected>🦙 Ollama (Local)</option>
+                            <option value="gemini">✨ Gemini (Google AI Studio)</option>
+                            <option value="freellmapi">🆓 FreeLLMAPI (Free Auto)</option>
+                            <option value="openrouter">🌐 OpenRouter</option>
+                        </select>
+                        <select id="chat-model-select" onchange="onChatModelSelectChange()" style="min-width:210px; max-width:290px;">
+                            <option value="">Carregando modelos...</option>
+                        </select>
+                        <button type="button" class="sm" onclick="carregarModelosChatIA(true)" title="Atualizar lista de modelos">🔄</button>
+                        <input type="text" id="chat-model-custom" autocomplete="off" placeholder="Digite o ID do modelo..." style="display:none; min-width:180px;">
+                        <input type="password" id="chat-apikey" autocomplete="new-password" placeholder="API Key (Gemini / OpenRouter)" style="min-width:170px;">
+                    </div>
+                    <div id="chat-box-log" class="chat-box-log">
+                        <div class="chat-msg ai">Olá! Digite o que você quer criar ou mudar no Blender (ex.: "cria uma esfera dourada em cima de um plano").</div>
+                    </div>
+                    <div class="input-row" style="margin-top:8px;">
+                        <input type="text" id="chat-input" placeholder="Ex.: cria uma mesa simples com 4 pernas..." style="flex:1; min-width:220px;" onkeydown="if(event.key==='Enter') enviarChatIA()">
+                        <button type="button" class="primary" id="btn-chat-send" onclick="enviarChatIA()">Enviar</button>
+                    </div>
+                    <div class="input-row" style="justify-content:space-between;">
+                        <label class="inline-check">
+                            <input type="checkbox" id="chk-chat-autorun">
+                            Executar código Python no Blender automaticamente
+                        </label>
+                        <button type="button" class="green" id="btn-chat-run" style="display:none;" onclick="executarCodigoChatIA()">▶ Rodar Último Código no Blender</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 </main>
 
 <script>
@@ -3332,11 +3691,21 @@ async function capturarViewport(useCamera = false, silent = false) {
     if (res.ok && data.image_url) {
         const frame = document.getElementById('viewport-frame');
         const altTxt = useCamera ? `Foto da Câmera (${data.camera || ''})` : 'Viewport do Blender';
-        frame.innerHTML = `<img src="${API}${data.image_url}?t=${Date.now()}" alt="${escapeHtml(altTxt)}">`;
+        const imgUrl = `${API}${data.image_url}?t=${Date.now()}`;
+        atualizarImagemSemPiscar(frame, imgUrl, altTxt);
         const origem = useCamera ? `🎥 Câmera '${data.camera || 'Ativa'}'` : '📷 Viewport';
-        document.getElementById('viewport-meta').textContent =
-            `${origem} • ${new Date().toLocaleTimeString('pt-BR')} • ${data.width}x${data.height} • ${data.elapsed_sec}s`;
+        const metaTxt = `${origem} • ${new Date().toLocaleTimeString('pt-BR')} • ${data.width}x${data.height} • ${data.elapsed_sec}s`;
+        document.getElementById('viewport-meta').textContent = metaTxt;
         document.getElementById('viewport-path').textContent = data.image_path || '';
+        atualizarPipViewport(imgUrl, altTxt, metaTxt, data.state);
+        if (data.recording && data.recording.active) {
+            _recActive = true;
+            const recBtn = document.getElementById('btn-rec-toggle');
+            if (recBtn) {
+                recBtn.className = 'danger';
+                recBtn.textContent = `⏹️ Parar (${data.recording.frame_count}f)`;
+            }
+        }
         if (data.state) atualizarBarraEstado(data.state);
         if (!silent) registrarLog(`${useCamera ? '🎥' : '📷'} ${res.text}`, data);
     } else {
@@ -3624,14 +3993,56 @@ async function atualizarTudo() {
     }
 }
 
+// =========================================================================
+// SELETOR DE VERSÃO DO BLENDER (5.1.2 / 5.3.1)
+// =========================================================================
+
+let selectedBlenderVersion = '5.1.2';
+
+function atualizarRotuloVersaoBlender() {
+    const btn = document.getElementById('btn-launch-blender');
+    if (btn) btn.textContent = `🚀 Abrir Blender ${selectedBlenderVersion} (Conectado)`;
+    const lbl = document.getElementById('lbl-blender-version');
+    if (lbl) lbl.textContent = selectedBlenderVersion;
+}
+
+async function carregarVersaoBlender() {
+    const { data } = await apiJson('/api/blender/versions');
+    if (data && data.ok && data.selected) {
+        selectedBlenderVersion = data.selected;
+        const sel = document.getElementById('sel-blender-version');
+        if (sel) sel.value = selectedBlenderVersion;
+        atualizarRotuloVersaoBlender();
+    }
+}
+
+async function trocarVersaoBlender() {
+    const sel = document.getElementById('sel-blender-version');
+    const anterior = selectedBlenderVersion;
+    const nova = sel.value;
+    const { data } = await apiJson('/api/blender/version', {
+        method: 'POST',
+        body: JSON.stringify({ version: nova }),
+    });
+    if (data && data.ok) {
+        selectedBlenderVersion = nova;
+        atualizarRotuloVersaoBlender();
+        registrarLog(`🔀 Versão do Blender trocada para ${nova}. Clique em "Abrir Blender" para abrir essa versão.`);
+    } else {
+        const res = extrairMensagem(data);
+        registrarLog(res.text, data, true);
+        sel.value = anterior;
+    }
+}
+
 async function abrirBlender(filepath = '') {
-    registrarLog('🚀 Abrindo Blender 5.1.2 conectado ao MuseControl...');
+    registrarLog(`🚀 Abrindo Blender ${selectedBlenderVersion} conectado ao MuseControl...`);
     const btn = document.getElementById('btn-launch-blender');
     btn.disabled = true;
     try {
         const { data } = await apiJson('/api/blender/launch', {
             method: 'POST',
-            body: JSON.stringify({ filepath }),
+            body: JSON.stringify({ filepath, version: selectedBlenderVersion }),
         });
         const res = extrairMensagem(data);
         registrarLog(res.ok ? `🚀 ${res.text}` : res.text, data, !res.ok);
@@ -4020,14 +4431,812 @@ async function executarPythonCli() {
 window.addEventListener('DOMContentLoaded', async () => {
     renderizarFerramentasPT();
     const st = await atualizarStatus();
+    await carregarVersaoBlender();
+    await carregarConfigAgente();
+    await carregarModelosChatIA();
+    iniciarLiveViewportLoop();
     if (st && st.connected) {
         registrarLog(`✅ Conectado ao Blender ${st.version} (${st.filename}, ${st.object_count} objetos).`);
         await capturarViewport(false, true);
     } else {
-        registrarLog('MuseControl v8 Completo (Cena + NLA + Rig + Material + Catálogo Universal) pronto! Clique em "Abrir Blender 5.1.2 (Conectado)".');
+        registrarLog(`MuseControl v8 Completo (Cena + NLA + Rig + Material + Estúdio Pro) pronto! Clique em "Abrir Blender ${selectedBlenderVersion} (Conectado)".`);
     }
     setInterval(atualizarStatus, 4000);
 });
+</script>
+
+<!-- Modal de configuração e guia HTTP para outros agentes -->
+<div id="agent-modal-backdrop" class="agent-modal-backdrop" onclick="if(event.target===this) fecharModalAgente()">
+    <div class="agent-modal" role="dialog" aria-label="Conectar outro agente ao MuseControl">
+        <h2>
+            <span>🤖 Conectar Agente ao Blender (HTTP Local)</span>
+            <button type="button" class="sm" onclick="fecharModalAgente()">✖ Fechar</button>
+        </h2>
+        <p style="font-size:13px; color:#cbd5e1; margin-top:4px;">
+            O <strong>ponte.py</strong> (<code>http://127.0.0.1:5050</code>) e a ponte do Blender (<code>http://127.0.0.1:5051</code>) funcionam via HTTP local padrão.
+            Qualquer agente pode usar as <strong>mesmas rotas que o Muse</strong>.
+        </p>
+
+        <div class="agent-grid">
+            <div class="agent-field">
+                <label for="modal-agent-select">Agente ativo no painel</label>
+                <select id="modal-agent-select" onchange="atualizarCamposModalAgente()">
+                    <option value="muse">Muse (Padrão)</option>
+                    <option value="antigravity">Antigravity</option>
+                    <option value="openclaw">OpenClaw</option>
+                    <option value="kilo">Kilo Code</option>
+                    <option value="claude">Claude</option>
+                    <option value="gemini">Gemini (Google AI Studio)</option>
+                    <option value="freellmapi">FreeLLMAPI (Free Auto)</option>
+                    <option value="ollama">Ollama (Local)</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="custom">Outro Agente HTTP</option>
+                </select>
+            </div>
+            <div class="agent-field">
+                <label for="modal-agent-custom-name">Nome exibido (opcional)</label>
+                <input type="text" id="modal-agent-custom-name" placeholder="Ex.: Meu Agente Qwen">
+            </div>
+            <div class="agent-field">
+                <label for="modal-agent-url">Endpoint do Provedor / Agente (opcional)</label>
+                <input type="text" id="modal-agent-url" placeholder="http://127.0.0.1:11434 ou https://openrouter.ai/api/v1">
+            </div>
+            <div class="agent-field">
+                <label for="modal-agent-model-select">Modelo (lista clicável)</label>
+                <div style="display:flex; gap:4px; align-items:center;">
+                    <select id="modal-agent-model-select" onchange="onModalModelSelectChange()" style="flex:1;">
+                        <option value="">(Padrão do agente)</option>
+                    </select>
+                    <button type="button" class="sm" onclick="carregarModelosModal('', true)" title="Atualizar lista de modelos">🔄</button>
+                </div>
+                <input type="text" id="modal-agent-model-custom" autocomplete="off" placeholder="Digite o modelo personalizado..." style="display:none; margin-top:4px;">
+            </div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 14px;">
+            <button type="button" class="green" onclick="salvarConfigAgenteModal()">💾 Salvar Agente Conectado</button>
+            <button type="button" class="cyan" onclick="copiarPromptAgente()">📋 Copiar Prompt / Rotas HTTP para o Agente</button>
+        </div>
+
+        <div style="font-size:12px; color:#94a3b8; margin-bottom:6px;">
+            Cole este bloco nas instruções do <strong>OpenClaw, Kilo, Claude</strong> ou no system prompt do seu script <strong>FreeLLMAPI / Ollama / OpenRouter</strong>:
+        </div>
+        <textarea id="agent-prompt-preview" class="agent-prompt-box" readonly></textarea>
+
+        <div style="margin-top:10px; font-size:12px; color:#94a3b8;">
+            📘 Guia completo salvo em <code>D:\MuseControl\AGENTS_HTTP_GUIDE.md</code> • Rota dinâmica: <code>GET http://127.0.0.1:5050/api/agent/guide</code>
+        </div>
+    </div>
+</div>
+
+<script>
+// =========================================================================
+// JANELINHA FIXA AO VIVO DA VIEWPORT (PiP)
+// =========================================================================
+let _pipTimer = null;
+let _pipInFlight = false;
+
+function atualizarImagemSemPiscar(containerEl, imgUrl, altTxt) {
+    if (!containerEl || !imgUrl) return;
+    const loader = new Image();
+    loader.onload = () => {
+        let img = containerEl.querySelector('img');
+        if (!img) {
+            containerEl.innerHTML = '';
+            img = document.createElement('img');
+            containerEl.appendChild(img);
+        }
+        img.alt = altTxt || 'Viewport do Blender';
+        img.src = imgUrl;
+    };
+    loader.src = imgUrl;
+}
+
+function atualizarPipViewport(imgUrl, altTxt, metaTxt, state) {
+    const dot = document.getElementById('pip-dot');
+    const stTxt = document.getElementById('pip-status-txt');
+    const connected = state ? Boolean(state.connected) : blenderConnected;
+    if (dot) dot.classList.toggle('live', connected);
+    if (stTxt) {
+        const frames = state && state.frame_current !== undefined ? ` • Frame ${state.frame_current}` : '';
+        stTxt.textContent = connected ? `Ao vivo${frames}` : 'Offline';
+        stTxt.style.color = connected ? '#4ade80' : '#94a3b8';
+    }
+}
+
+function alternarDestacarViewport() {
+    const wrap = document.getElementById('viewport-dock-wrap');
+    const anchor = document.getElementById('viewport-dock-anchor');
+    const ph = document.getElementById('viewport-dock-placeholder');
+    const btn = document.getElementById('btn-dock-toggle');
+    if (!wrap || !anchor) return;
+
+    const vaiFlutuar = !wrap.classList.contains('floating');
+    if (vaiFlutuar) {
+        wrap.classList.add('floating');
+        wrap.style.left = '';
+        wrap.style.top = '';
+        wrap.style.right = '18px';
+        wrap.style.bottom = '18px';
+        document.body.appendChild(wrap);
+        if (ph) ph.classList.add('show');
+        if (btn) btn.textContent = '↩️ Encaixar';
+    } else {
+        wrap.classList.remove('floating', 'expanded', 'minimized');
+        wrap.style.left = '';
+        wrap.style.top = '';
+        wrap.style.right = '';
+        wrap.style.bottom = '';
+        anchor.appendChild(wrap);
+        if (ph) ph.classList.remove('show');
+        if (btn) btn.textContent = '📌 Destacar';
+        const minBtn = document.getElementById('pip-min-btn');
+        if (minBtn) minBtn.textContent = '_';
+    }
+}
+
+async function capturarViewportPip(silent = false) {
+    if (_pipInFlight) return;
+    if (!blenderConnected) {
+        atualizarPipViewport(null, null, null, { connected: false });
+        return;
+    }
+    _pipInFlight = true;
+    try {
+        const mode = (document.getElementById('pip-mode')?.value || 'viewport');
+        await capturarViewport(mode === 'camera', silent);
+    } finally {
+        _pipInFlight = false;
+    }
+}
+
+let _pipLoopSeq = 0;
+
+function iniciarLiveViewportLoop() {
+    _pipLoopSeq += 1;
+    const seq = _pipLoopSeq;
+    if (_pipTimer) {
+        clearTimeout(_pipTimer);
+        _pipTimer = null;
+    }
+    const ms = parseInt(document.getElementById('pip-interval')?.value || '1000', 10);
+    if (ms <= 0) return;
+
+    const tick = async () => {
+        if (seq !== _pipLoopSeq) return;
+        if (blenderConnected && !document.hidden) {
+            await capturarViewportPip(true);
+        } else {
+            const dot = document.getElementById('pip-dot');
+            const stTxt = document.getElementById('pip-status-txt');
+            if (dot) dot.classList.toggle('live', blenderConnected);
+            if (stTxt) {
+                stTxt.textContent = blenderConnected ? 'Ao vivo' : 'Offline';
+                stTxt.style.color = blenderConnected ? '#4ade80' : '#94a3b8';
+            }
+        }
+        if (seq === _pipLoopSeq) {
+            _pipTimer = setTimeout(tick, ms);
+        }
+    };
+    _pipTimer = setTimeout(tick, ms);
+}
+
+function reiniciarLiveViewportLoop() {
+    iniciarLiveViewportLoop();
+}
+
+let _recActive = false;
+
+async function alternarGravacaoViewport() {
+    const btn = document.getElementById('btn-rec-toggle');
+    const box = document.getElementById('rec-result-box');
+    if (!_recActive) {
+        const { data } = await apiJson('/api/scene/record/start', {
+            method: 'POST',
+            body: JSON.stringify({ keep_frames: true }),
+        });
+        if (data && data.ok) {
+            _recActive = true;
+            if (btn) {
+                btn.className = 'danger';
+                btn.textContent = '⏹️ Parar (0f)';
+            }
+            if (box) {
+                box.style.display = 'block';
+                box.innerHTML = `🔴 Gravando sequência em <code>${escapeHtml(data.session_dir || '')}</code>...`;
+            }
+            registrarLog(`🔴 ${data.message}`);
+            // Garante que o loop ao vivo esteja rodando se estiver pausado
+            const iv = document.getElementById('pip-interval');
+            if (iv && iv.value === '0') {
+                iv.value = '200';
+                reiniciarLiveViewportLoop();
+            }
+        } else {
+            registrarLog((data && data.error) || 'Não foi possível iniciar a gravação.', data, true);
+        }
+    } else {
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '⏳ Gerando MP4...';
+        }
+        try {
+            const fpsSel = document.getElementById('rec-fps-mode')?.value || 'auto';
+            const fpsVal = fpsSel === 'auto' ? 'auto' : parseFloat(fpsSel);
+            const { data } = await apiJson('/api/scene/record/stop', {
+                method: 'POST',
+                body: JSON.stringify({ fps: fpsVal, keep_frames: true }),
+            });
+            _recActive = false;
+            if (btn) {
+                btn.className = '';
+                btn.textContent = '🔴 Gravar';
+            }
+            if (data && data.ok) {
+                if (box) {
+                    box.style.display = 'block';
+                    if (data.mp4_created && data.mp4_url) {
+                        box.innerHTML = `✅ <strong>Vídeo salvo:</strong> <code>${escapeHtml(data.mp4_path)}</code> (${data.frame_count} frames @ ${data.fps_used}fps) • <a href="${API}${data.mp4_url}" target="_blank" style="color:#38bdf8;">▶ Assistir MP4</a>`;
+                    } else {
+                        box.innerHTML = `✅ Frames salvos em <code>${escapeHtml(data.session_dir || '')}</code> (${data.frame_count} frames).`;
+                    }
+                }
+                registrarLog(`🎬 ${data.message} (${data.mp4_path || data.session_dir})`);
+            } else {
+                registrarLog((data && data.error) || 'Erro ao finalizar gravação.', data, true);
+            }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+}
+
+function alternarMinimizarPip() {
+    const el = document.getElementById('viewport-dock-wrap');
+    const btn = document.getElementById('pip-min-btn');
+    if (!el) return;
+    const min = el.classList.toggle('minimized');
+    if (btn) btn.textContent = min ? '▢' : '_';
+}
+
+function alternarTamanhoPip() {
+    const el = document.getElementById('viewport-dock-wrap');
+    if (!el) return;
+    el.classList.toggle('expanded');
+}
+
+(function initPipDrag() {
+    const pip = document.getElementById('viewport-dock-wrap');
+    const handle = document.getElementById('pip-drag-handle');
+    if (!pip || !handle) return;
+    let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+    handle.addEventListener('mousedown', (e) => {
+        if (!pip.classList.contains('floating')) return;
+        if (e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT') return;
+        dragging = true;
+        const rect = pip.getBoundingClientRect();
+        pip.style.right = 'auto';
+        pip.style.bottom = 'auto';
+        pip.style.left = rect.left + 'px';
+        pip.style.top = rect.top + 'px';
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        e.preventDefault();
+    });
+    window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        pip.style.left = Math.max(8, Math.min(window.innerWidth - 120, origLeft + dx)) + 'px';
+        pip.style.top = Math.max(8, Math.min(window.innerHeight - 60, origTop + dy)) + 'px';
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+})();
+
+// =========================================================================
+// SELETOR E CONFIGURAÇÃO DE OUTROS AGENTES (HTTP :5050 / :5051)
+// =========================================================================
+let _agentProfiles = [];
+let _agentConfig = { active_agent: 'muse', custom_name: '', provider_url: '', model: '' };
+
+const AGENT_LABELS = {
+    muse: 'Muse (Padrão)',
+    antigravity: 'Antigravity',
+    openclaw: 'OpenClaw',
+    kilo: 'Kilo Code',
+    claude: 'Claude',
+    gemini: 'Gemini (AI Studio)',
+    freellmapi: 'FreeLLMAPI',
+    ollama: 'Ollama (Local)',
+    openrouter: 'OpenRouter',
+    custom: 'Outro Agente HTTP',
+};
+
+function aplicarAgenteNaUI(cfg) {
+    _agentConfig = cfg || _agentConfig;
+    const id = _agentConfig.active_agent || 'muse';
+    const label = _agentConfig.custom_name ? `${_agentConfig.custom_name}` : (AGENT_LABELS[id] || id);
+    const sel = document.getElementById('sel-agent');
+    if (sel) sel.value = id;
+    const st = document.getElementById('st-agent');
+    if (st) st.textContent = label;
+    const tag = document.getElementById('pip-agent-tag');
+    if (tag) tag.textContent = `(${label.split(' ')[0]})`;
+}
+
+async function carregarConfigAgente() {
+    const { data } = await apiJson('/api/agent/config');
+    if (data && data.ok) {
+        _agentProfiles = data.profiles || [];
+        aplicarAgenteNaUI(data.config);
+    }
+}
+
+async function trocarAgenteRapido() {
+    const id = document.getElementById('sel-agent')?.value || 'muse';
+    const prof = _agentProfiles.find(p => p.id === id);
+    const payload = {
+        active_agent: id,
+        provider_url: prof ? prof.default_base_url : '',
+        model: prof ? prof.default_model : '',
+    };
+    const { data } = await apiJson('/api/agent/config', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+    if (data && data.ok) {
+        aplicarAgenteNaUI(data.config);
+        registrarLog(`🤖 Agente conectado alterado para: ${AGENT_LABELS[id] || id}`);
+    }
+}
+
+async function abrirModalAgente() {
+    await carregarConfigAgente();
+    const sel = document.getElementById('modal-agent-select');
+    if (sel) sel.value = _agentConfig.active_agent || 'muse';
+    document.getElementById('modal-agent-custom-name').value = _agentConfig.custom_name || '';
+    document.getElementById('modal-agent-url').value = _agentConfig.provider_url || '';
+    await carregarModelosModal(_agentConfig.model || '');
+    await atualizarPreviewPromptAgente();
+    document.getElementById('agent-modal-backdrop').classList.add('open');
+}
+
+function fecharModalAgente() {
+    document.getElementById('agent-modal-backdrop').classList.remove('open');
+}
+
+async function atualizarCamposModalAgente() {
+    const id = document.getElementById('modal-agent-select')?.value || 'muse';
+    const prof = _agentProfiles.find(p => p.id === id);
+    if (prof) {
+        document.getElementById('modal-agent-url').value = prof.default_base_url || '';
+    }
+    await carregarModelosModal(prof ? (prof.default_model || '') : '');
+    atualizarPreviewPromptAgente();
+}
+
+async function carregarModelosModal(preferredModel = '', notify = false) {
+    const id = document.getElementById('modal-agent-select')?.value || 'muse';
+    const sel = document.getElementById('modal-agent-model-select');
+    const customInp = document.getElementById('modal-agent-model-custom');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Carregando...</option>';
+    const { data } = await apiJson(`/api/agent/models?provider=${encodeURIComponent(id)}`);
+    const models = (data && data.ok && Array.isArray(data.models)) ? data.models : [];
+    sel.innerHTML = '';
+    if (models.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '(Padrão do agente)';
+        sel.appendChild(opt);
+    } else {
+        models.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = m.label || m.id;
+            sel.appendChild(opt);
+        });
+    }
+    const optCustom = document.createElement('option');
+    optCustom.value = '__custom__';
+    optCustom.textContent = '✏️ Outro (digitar manualmente)';
+    sel.appendChild(optCustom);
+
+    if (preferredModel) {
+        const exists = Array.from(sel.options).some(o => o.value === preferredModel);
+        if (exists) {
+            sel.value = preferredModel;
+            if (customInp) customInp.style.display = 'none';
+        } else {
+            sel.value = '__custom__';
+            if (customInp) {
+                customInp.style.display = 'block';
+                customInp.value = preferredModel;
+            }
+        }
+    } else if (customInp) {
+        customInp.style.display = 'none';
+        customInp.value = '';
+    }
+    if (notify) {
+        registrarLog(`🔄 Lista de modelos (${id}) atualizada: ${models.length} opção(ões).`);
+    }
+}
+
+function onModalModelSelectChange() {
+    const sel = document.getElementById('modal-agent-model-select');
+    const customInp = document.getElementById('modal-agent-model-custom');
+    if (!sel || !customInp) return;
+    customInp.style.display = (sel.value === '__custom__') ? 'block' : 'none';
+}
+
+async function atualizarPreviewPromptAgente() {
+    const { data } = await apiJson('/api/agent/guide');
+    const box = document.getElementById('agent-prompt-preview');
+    if (box && data && data.prompt_template) {
+        box.value = data.prompt_template;
+    }
+}
+
+async function salvarConfigAgenteModal() {
+    const selM = document.getElementById('modal-agent-model-select')?.value || '';
+    const customM = document.getElementById('modal-agent-model-custom')?.value.trim() || '';
+    const modelVal = selM === '__custom__' ? customM : selM;
+    const payload = {
+        active_agent: document.getElementById('modal-agent-select').value,
+        custom_name: document.getElementById('modal-agent-custom-name').value.trim(),
+        provider_url: document.getElementById('modal-agent-url').value.trim(),
+        model: modelVal,
+    };
+    const { data } = await apiJson('/api/agent/config', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+    if (data && data.ok) {
+        aplicarAgenteNaUI(data.config);
+        await atualizarPreviewPromptAgente();
+        registrarLog(`💾 ${data.message}`);
+    }
+}
+
+async function copiarPromptAgente() {
+    const box = document.getElementById('agent-prompt-preview');
+    if (!box) return;
+    try {
+        await navigator.clipboard.writeText(box.value);
+        registrarLog('📋 Prompt HTTP copiado! Cole no OpenClaw, Kilo, Claude ou script FreeLLMAPI/Ollama/OpenRouter.');
+    } catch {
+        box.select();
+        document.execCommand('copy');
+        registrarLog('📋 Prompt HTTP selecionado e copiado!');
+    }
+}
+
+// =========================================================================
+// ✨ ESTÚDIO PRO (Navegação 3D, Iluminação, Turntable, Física, Antes/Depois, Chat IA)
+// =========================================================================
+
+async function navegarViewport3D(cmd) {
+    const scripts = {
+        front: "r3d.view_rotation = Euler((math.radians(90), 0, 0)).to_quaternion()",
+        back: "r3d.view_rotation = Euler((math.radians(90), 0, math.radians(180))).to_quaternion()",
+        right: "r3d.view_rotation = Euler((math.radians(90), 0, math.radians(90))).to_quaternion()",
+        left: "r3d.view_rotation = Euler((math.radians(90), 0, math.radians(-90))).to_quaternion()",
+        top: "r3d.view_rotation = Euler((0, 0, 0)).to_quaternion()",
+        persp: "r3d.view_perspective = 'PERSP' if r3d.view_perspective != 'PERSP' else 'ORTHO'",
+        orbit_left: "r3d.view_rotation = Quaternion(Vector((0, 0, 1)), math.radians(-15)) @ r3d.view_rotation",
+        orbit_right: "r3d.view_rotation = Quaternion(Vector((0, 0, 1)), math.radians(15)) @ r3d.view_rotation",
+        orbit_up: "r3d.view_rotation = r3d.view_rotation @ Quaternion(Vector((1, 0, 0)), math.radians(-15))",
+        orbit_down: "r3d.view_rotation = r3d.view_rotation @ Quaternion(Vector((1, 0, 0)), math.radians(15))",
+        zoom_in: "r3d.view_distance = max(0.3, r3d.view_distance * 0.78)",
+        zoom_out: "r3d.view_distance = min(500.0, r3d.view_distance * 1.28)",
+        frame_selected: "obj = bpy.context.active_object\nif obj: r3d.view_location = obj.matrix_world.translation.copy()",
+    };
+    const body = scripts[cmd];
+    if (!body) return;
+    const code = `
+import bpy, math
+from mathutils import Euler, Quaternion, Vector
+for area in bpy.context.screen.areas:
+    if area.type == 'VIEW_3D':
+        for sp in area.spaces:
+            if sp.type == 'VIEW_3D':
+                r3d = sp.region_3d
+                ${body}
+                break
+        break
+`;
+    const { data } = await apiJson('/api/blender/exec_py', {
+        method: 'POST',
+        body: JSON.stringify({ code }),
+    });
+    if (data && data.ok) {
+        await capturarViewport(false, true);
+    } else {
+        registrarLog((data && (data.friendly_error || data.error)) || 'Erro na navegação 3D.', data, true);
+    }
+}
+
+async function aplicarLuzEstudio(preset) {
+    let code = '';
+    if (preset === 'clear_lights') {
+        code = `
+import bpy
+for o in list(bpy.data.objects):
+    if o.name.startswith('MuseStudio_'):
+        bpy.data.objects.remove(o, do_unlink=True)
+`;
+    } else if (preset === 'world_bright' || preset === 'world_dark') {
+        const col = preset === 'world_bright' ? '(0.75, 0.78, 0.84, 1.0)' : '(0.03, 0.04, 0.06, 1.0)';
+        code = `
+import bpy
+w = bpy.context.scene.world or bpy.data.worlds.new('World')
+bpy.context.scene.world = w
+w.use_nodes = True
+bg = w.node_tree.nodes.get('Background')
+if bg:
+    bg.inputs[0].default_value = ${col}
+    bg.inputs[1].default_value = 1.0
+`;
+    } else {
+        const setups = {
+            three_point: [
+                ['MuseStudio_Key', 'AREA', [4, -4, 5], [0.8, 0, 0.78], 400, [1.0, 0.97, 0.92], 3.0],
+                ['MuseStudio_Fill', 'AREA', [-5, -3, 3], [1.0, 0, -0.9], 150, [0.75, 0.88, 1.0], 4.0],
+                ['MuseStudio_Rim', 'AREA', [0, 5, 4], [-0.9, 0, 3.14], 280, [1.0, 1.0, 1.0], 2.5],
+            ],
+            sunset: [
+                ['MuseStudio_Sun', 'SUN', [5, -5, 4], [1.15, 0, 0.75], 4.5, [1.0, 0.55, 0.25], 1.0],
+                ['MuseStudio_SkyFill', 'AREA', [-4, 3, 5], [0.6, 0, -2.2], 120, [0.45, 0.55, 0.95], 5.0],
+            ],
+            neon: [
+                ['MuseStudio_NeonCyan', 'AREA', [-4, -3, 3], [1.0, 0, -0.9], 320, [0.05, 0.85, 1.0], 2.5],
+                ['MuseStudio_NeonPink', 'AREA', [4, 2, 3], [-0.9, 0, 2.1], 320, [1.0, 0.12, 0.65], 2.5],
+            ],
+        };
+        const lights = setups[preset] || setups.three_point;
+        code = `
+import bpy
+for o in list(bpy.data.objects):
+    if o.name.startswith('MuseStudio_'):
+        bpy.data.objects.remove(o, do_unlink=True)
+specs = ${JSON.stringify(lights)}
+for name, ltype, loc, rot, energy, col, size in specs:
+    ldata = bpy.data.lights.new(name=name, type=ltype)
+    ldata.energy = energy
+    ldata.color = tuple(col)
+    if hasattr(ldata, 'size'):
+        ldata.size = size
+    lobj = bpy.data.objects.new(name, ldata)
+    lobj.location = tuple(loc)
+    lobj.rotation_euler = tuple(rot)
+    bpy.context.collection.objects.link(lobj)
+`;
+    }
+    const { data } = await apiJson('/api/blender/exec_py', {
+        method: 'POST',
+        body: JSON.stringify({ code }),
+    });
+    const res = extrairMensagem(data, `Iluminação '${preset}' aplicada!`);
+    registrarLog(res.ok ? `💡 ${res.text}` : res.text, data, !res.ok);
+    if (res.ok) await capturarViewport(false, true);
+}
+
+async function gerarTurntable360() {
+    const btn = document.getElementById('btn-turntable');
+    const box = document.getElementById('tt-result-box');
+    const steps = parseInt(document.getElementById('tt-steps')?.value || '24', 10);
+    const fps = parseInt(document.getElementById('tt-fps')?.value || '12', 10);
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Gravando 360°...';
+    }
+    registrarLog(`🌀 Gerando Turntable 360° (${steps} quadros @ ${fps}fps)...`);
+    try {
+        const { data } = await apiJson('/api/studio/turntable', {
+            method: 'POST',
+            body: JSON.stringify({ steps, fps }),
+        });
+        if (data && data.ok) {
+            if (box) {
+                box.style.display = 'block';
+                box.innerHTML = data.mp4_url
+                    ? `✅ <strong>360° pronto:</strong> <code>${escapeHtml(data.mp4_path)}</code> • <a href="${API}${data.mp4_url}" target="_blank" style="color:#38bdf8;">▶ Assistir MP4</a>`
+                    : `✅ ${escapeHtml(data.message || 'Frames capturados.')}`;
+            }
+            registrarLog(`🌀 ${data.message}`, data);
+        } else {
+            registrarLog((data && data.error) || 'Erro no Turntable 360°.', data, true);
+        }
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = '🎬 Gerar Vídeo 360° MP4';
+        }
+    }
+}
+
+async function aplicarFisicaRapida(tipo) {
+    let code = '';
+    if (tipo === 'play') {
+        code = "import bpy\nbpy.ops.screen.animation_play()";
+    } else if (tipo === 'reset') {
+        code = "import bpy\nbpy.context.scene.frame_set(bpy.context.scene.frame_start)";
+    } else if (tipo === 'wind') {
+        code = `
+import bpy
+bpy.ops.object.effector_add(type='WIND', location=(0, -3, 2))
+w = bpy.context.active_object
+w.field.strength = 12.0
+`;
+    } else {
+        const modCode = {
+            rigid_active: "bpy.ops.rigidbody.object_add(type='ACTIVE')\nobj.rigid_body.restitution = 0.75",
+            rigid_passive: "bpy.ops.rigidbody.object_add(type='PASSIVE')\nobj.rigid_body.restitution = 0.6",
+            cloth: "if 'Cloth' not in obj.modifiers: obj.modifiers.new('Cloth', 'CLOTH')",
+            collision: "if 'Collision' not in obj.modifiers: obj.modifiers.new('Collision', 'COLLISION')",
+        }[tipo];
+        code = `
+import bpy
+obj = bpy.context.active_object
+if not obj:
+    raise RuntimeError('Selecione um objeto primeiro!')
+${modCode}
+`;
+    }
+    const { data } = await apiJson('/api/blender/exec_py', {
+        method: 'POST',
+        body: JSON.stringify({ code }),
+    });
+    const res = extrairMensagem(data, `Física '${tipo}' aplicada!`);
+    registrarLog(res.ok ? `🧥 ${res.text}` : res.text, data, !res.ok);
+    if (res.ok) await capturarViewport(false, true);
+}
+
+let _baBeforeUrl = '';
+let _baAfterUrl = '';
+
+async function salvarFotoAntes() {
+    await capturarViewport(false, true);
+    const img = document.querySelector('#viewport-frame img');
+    if (!img || !img.src) {
+        registrarLog('Conecte o Blender e capture a viewport primeiro.', null, true);
+        return;
+    }
+    _baBeforeUrl = img.src;
+    const bEl = document.getElementById('ba-before-img');
+    if (bEl) {
+        bEl.src = _baBeforeUrl;
+        bEl.style.display = 'block';
+    }
+    document.getElementById('ba-status').textContent = 'Foto "Antes" salva! Agora faça mudanças e clique em "Depois".';
+}
+
+async function capturarFotoDepois() {
+    await capturarViewport(false, true);
+    const img = document.querySelector('#viewport-frame img');
+    if (!img || !img.src) return;
+    _baAfterUrl = img.src;
+    const aEl = document.getElementById('ba-after-img');
+    const divEl = document.getElementById('ba-divider');
+    if (aEl) {
+        aEl.src = _baAfterUrl;
+        aEl.style.display = 'block';
+    }
+    if (divEl && _baBeforeUrl) divEl.style.display = 'block';
+    atualizarSliderAntesDepois(document.getElementById('ba-slider')?.value || 50);
+    document.getElementById('ba-status').textContent = 'Arraste o slider abaixo para comparar Antes / Depois!';
+}
+
+function atualizarSliderAntesDepois(val) {
+    const pct = Math.max(0, Math.min(100, parseInt(val, 10) || 50));
+    const aEl = document.getElementById('ba-after-img');
+    const divEl = document.getElementById('ba-divider');
+    if (aEl) aEl.style.clipPath = `inset(0 0 0 ${pct}%)`;
+    if (divEl) divEl.style.left = `${pct}%`;
+}
+
+let _lastChatCode = '';
+
+async function carregarModelosChatIA(notify = false) {
+    const prov = document.getElementById('chat-provider')?.value || 'ollama';
+    const sel = document.getElementById('chat-model-select');
+    const customInp = document.getElementById('chat-model-custom');
+    const apiKey = document.getElementById('chat-apikey')?.value.trim() || '';
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Carregando modelos...</option>';
+    const url = `/api/agent/models?provider=${encodeURIComponent(prov)}${apiKey ? '&api_key=' + encodeURIComponent(apiKey) : ''}`;
+    const { data } = await apiJson(url);
+    const models = (data && data.ok && Array.isArray(data.models)) ? data.models : [];
+    sel.innerHTML = '';
+    models.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.label || m.id;
+        sel.appendChild(opt);
+    });
+    const optCustom = document.createElement('option');
+    optCustom.value = '__custom__';
+    optCustom.textContent = '✏️ Outro (digitar manualmente)';
+    sel.appendChild(optCustom);
+    if (customInp) customInp.style.display = 'none';
+    if (notify) {
+        registrarLog(`🔄 Lista de modelos (${prov}) atualizada: ${models.length} opção(ões).`);
+    }
+}
+
+function onChatModelSelectChange() {
+    const sel = document.getElementById('chat-model-select');
+    const customInp = document.getElementById('chat-model-custom');
+    if (!sel || !customInp) return;
+    customInp.style.display = (sel.value === '__custom__') ? 'inline-block' : 'none';
+}
+
+async function atualizarDefaultsChatIA() {
+    await carregarModelosChatIA();
+}
+
+function adicionarMsgChat(role, text) {
+    const log = document.getElementById('chat-box-log');
+    if (!log) return;
+    const div = document.createElement('div');
+    div.className = `chat-msg ${role}`;
+    div.textContent = text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+}
+
+async function enviarChatIA() {
+    const inp = document.getElementById('chat-input');
+    const btn = document.getElementById('btn-chat-send');
+    const msg = (inp?.value || '').trim();
+    if (!msg) return;
+    inp.value = '';
+    adicionarMsgChat('user', msg);
+    if (btn) btn.disabled = true;
+    try {
+        const selM = document.getElementById('chat-model-select')?.value || '';
+        const customM = document.getElementById('chat-model-custom')?.value.trim() || '';
+        const modelVal = selM === '__custom__' ? customM : selM;
+        const { data } = await apiJson('/api/agent/chat', {
+            method: 'POST',
+            body: JSON.stringify({
+                provider: document.getElementById('chat-provider')?.value || 'ollama',
+                model: modelVal,
+                api_key: document.getElementById('chat-apikey')?.value.trim() || '',
+                message: msg,
+            }),
+        });
+        if (data && data.ok) {
+            adicionarMsgChat('ai', data.reply || '(Sem resposta)');
+            _lastChatCode = data.code || '';
+            const runBtn = document.getElementById('btn-chat-run');
+            if (runBtn) runBtn.style.display = _lastChatCode ? 'inline-block' : 'none';
+            if (_lastChatCode && document.getElementById('chk-chat-autorun')?.checked) {
+                await executarCodigoChatIA();
+            }
+        } else {
+            adicionarMsgChat('ai', `⚠️ ${(data && data.error) || 'Erro ao consultar IA.'}`);
+        }
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function executarCodigoChatIA() {
+    if (!_lastChatCode) return;
+    registrarLog('🤖 Executando código Python gerado pelo Chat IA...');
+    const { data } = await apiJson('/api/blender/exec_py', {
+        method: 'POST',
+        body: JSON.stringify({ code: _lastChatCode }),
+    });
+    const res = extrairMensagem(data, 'Código da IA executado no Blender!');
+    registrarLog(res.ok ? `🤖 ${res.text}` : res.text, data, !res.ok);
+    if (res.ok) await capturarViewport(false, true);
+}
 </script>
 </body>
 </html>

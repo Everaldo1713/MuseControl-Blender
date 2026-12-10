@@ -1505,6 +1505,8 @@ def _execute_python(payload):
             else:
                 exec(code, {"bpy": bpy, "__builtins__": __builtins__}, local_ns)
         out_txt = buf.getvalue().strip()
+        if "_tt_orig_rot" not in code and "region_3d" not in code:
+            _push_undo("MuseControl Python")
         return {
             "ok": True,
             "stdout": buf.getvalue(),

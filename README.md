@@ -15,10 +15,11 @@ O **MuseControl-Blender** transforma o **Blender 5.1+** local em um painel web s
 
 Ele nasceu de uma necessidade real: eu não sabia mexer no Blender e minha IA de navegador também não alcançava o Blender instalado no meu PC. Criando uma ponte leve em Python + HTML, agora tanto **qualquer pessoa** quanto **qualquer agente de navegador ou CLI** consegue ver a cena, animar personagens, aplicar materiais PBR e disparar milhares de operadores do Blender com cliques ou chamadas HTTP simples — **sem precisar configurar servidor MCP**.
 
-> **Funciona com o Muse (Meta)** — o agente pessoal de IA da Meta, lançado no Brasil em 3 de dezembro de 2026, em português. Você usa o Muse pelo site muse.ai, pelo app (iOS/Android) ou pelo WhatsApp, abre o MuseControl no Chrome e pede em português: "faz o sapo dançar", "aplica ouro no cubo", etc. O Muse clica no painel e o Blender executa. Também funciona com outros agentes de navegador (ChatGPT, Claude, Gemini, Perplexity) e CLIs via HTTP — o Muse é o exemplo principal, porque foi com ele que o app foi testado da v1 à v8.
-
-### Principais recursos (v8 — testada ao vivo no Blender 5.1.2)
-- **Cockpit da Cena & Viewport ao vivo:** foto da viewport (OpenGL), foto real da câmera ativa, render com miniatura, lista de objetos com filtro/olho/exclusão segura, posição/rotação/escala numérica, câmera e timeline completa.
+### Principais recursos (v8 — testada ao vivo no Blender 5.1.2 e 5.3.1)
+- **Seletor de Versão & Agentes HTTP:** escolha no topo entre **Blender 5.1.2 / 5.3.1** e selecione qual agente está conectado (**Muse**, **OpenClaw**, **Kilo Code**, **Claude**, **FreeLLMAPI**, **Ollama**, **OpenRouter** ou **Outro Agente HTTP**), com prompt pronto em 1 clique (veja [AGENTS_HTTP_GUIDE.md](AGENTS_HTTP_GUIDE.md)).
+- **Cockpit da Cena & Viewport ao Vivo (Tempo Real + Destacável):** foto da viewport (OpenGL) e da câmera ativa em **tempo real sem piscar**, com botão **`📌 Destacar`** para flutuar sobre qualquer aba e **`↩️ Encaixar`** de volta no lugar original.
+- **Gravação em Sequência & Vídeo MP4:** botão **`🔴 Gravar`** na viewport ao vivo salva os frames em sequência (`renders/gravacoes/`) e gera automaticamente um vídeo **`.mp4`** via `ffmpeg` (em velocidade real ou timelapse `12fps`/`24fps`), sem precisar de OBS.
+- **Lista de objetos, Transform & Timeline:** filtro/olho/exclusão segura, posição/rotação/escala numérica, câmera, render com miniatura e timeline completa.
 - **Seletor de Animações & Keyframes (compatível com Blender 5.1 Slotted Actions):** busca e troca em 1 clique entre dezenas de animações (testado com personagem GLB de 56 animações), gravação e navegação de keyframes (`◆`) e limpeza de ações órfãs com confirmação.
 - **Módulo 1 — Sequência de Animações (NLA):** encadeie várias animações numa mesma timeline com repetições, velocidade e transição suave (`blend_in`), timeline visual clicável e botão real **NLA Ligado/Desligado**.
 - **Módulo 2 — Rig & Bones:** detecção automática de `Armature`, filtros de ossos por região do corpo (Cabeça, Tronco, Braços, Mãos, Pernas), busca global, giros rápidos (`-30° / -15° / +15° / +30°`), Raio-X, POSE/REST e keyframes de pose.
@@ -34,7 +35,6 @@ Ele nasceu de uma necessidade real: eu não sabia mexer no Blender e minha IA de
 - [Python 3.10+](https://www.python.org/downloads/) no `PATH`
 
 **Passo a passo:**
-0. Para usar com o Muse no Brasil: acesse muse.ai ou instale o app Muse (iOS/Android), ou fale com o Muse no WhatsApp. Não precisa instalar nada além do MuseControl e do Blender.
 1. Baixe ou clone este repositório.
 2. Dê dois cliques em **`install_and_run.bat`** (ele instala `flask`, `flask-cors`, `pygetwindow`, `pyautogui`, sobe o servidor em `http://127.0.0.1:5050/` e abre o painel no navegador).
 3. No topo do painel, clique no botão laranja **"Abrir Blender 5.1.2 (Conectado)"**.
@@ -67,8 +67,6 @@ O MuseControl foi projetado **exclusivamente para uso local (`127.0.0.1`)**. Ele
 **MuseControl-Blender** turns a local **Blender 5.1+** installation into a clean, live web control panel at `http://127.0.0.1:5050/`.
 
 It was created to solve a real problem: bridging local Blender with humans who don't know Blender's complex UI and with **browser-based AI agents** (or any HTTP/CLI tool) — **without needing MCP setup**.
-
-> **Works with Muse (Meta)** — Meta's personal AI agent, launched in Brazil on December 3, 2026, in Portuguese. Use Muse at muse.ai, in the app (iOS/Android) or on WhatsApp, open MuseControl in Chrome and ask in Portuguese. Muse clicks the panel and Blender executes. It also works with other browser-based AI agents (ChatGPT, Claude, Gemini, Perplexity) and CLIs over HTTP — Muse is the main example, because the app was tested with it from v1 to v8.
 
 ### Highlights (v8 — tested live on Blender 5.1.2)
 - **Live Scene Cockpit:** OpenGL viewport snapshots, real active-camera previews, live renders with thumbnails, object list (filter, visibility toggle, safe delete), numeric transforms, camera controls, and full timeline range control.
